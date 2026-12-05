@@ -43,10 +43,14 @@ const CUSTOM = (() => {
         (s.pts || []).forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
     }
   }
-  const isStroke = (s) => s.t === 'line' || s.t === 'path';
+  const isStroke = (s) => s.t === 'line' || s.t === 'path' || s.t === 'erase';
   function drawShape(g, s) {
     shapePath(g, s);
     g.lineJoin = 'round'; g.lineCap = 'round';
+    if (s.t === 'erase') { // 지우개: 지나간 곳의 그림을 투명하게
+      g.save(); g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = s.lw; g.stroke(); g.restore();
+      return;
+    }
     if (s.fill && !isStroke(s)) { g.fillStyle = s.fill; g.fill(); }
     if (s.stroke) { g.strokeStyle = s.stroke; g.lineWidth = s.lw || 2.5; g.stroke(); }
   }
@@ -136,13 +140,19 @@ const CUSTOM = (() => {
   function openEditor(root, opts) {
     const editing = opts.design;
     let shapes = editing ? JSON.parse(JSON.stringify(editing.shapes)) : TEMPLATES.drone.make();
-    let sel = -1, tool = 'select', mode = 'fill';
-    let fillColor = '#ffeb3b', lineColor = OUTLINE, lw = 4;
+    let sel = -1, tool = 'select', color = '#ffeb3b', lw = 4, hover = null;
     const history = [];
     const snap = () => { history.push(JSON.stringify(shapes)); if (history.length > 40) history.shift(); };
 
-    const TOOLS = [['select', '✋', '고르기'], ['pen', '✏️', '펜'], ['line', '／', '선'], ['rect', '■', '네모'], ['rrect', '▢', '둥근네모'],
-      ['ellipse', '●', '동그라미'], ['tri', '▲', '세모'], ['star', '★', '별'], ['heart', '♥', '하트']];
+    const TOOLS = [['select', '✋', '고르기'], ['fill', '🎨', '칠하기'], ['outline', '🖍️', '테두리'], ['pen', '✏️', '펜'], ['eraser', '🧽', '지우개'],
+      ['line', '／', '선'], ['rect', '■', '네모'], ['rrect', '▢', '둥근네모'], ['ellipse', '●', '동그라미'], ['tri', '▲', '세모'], ['star', '★', '별'], ['heart', '♥', '하트']];
+    const HINTS = {
+      select: '✋ 도형을 눌러 고르고 끌어서 옮겨요 · 오른쪽 아래 □를 끌면 크기 조절 · 고른 뒤 색을 누르면 그 색으로 칠해져요',
+      fill: '🎨 색을 고르고 도형 안을 누르면 도형 전체가 그 색으로 칠해져요 (선을 누르면 선 색이 바뀌어요)',
+      outline: '🖍️ 색을 고르고 도형을 누르면 테두리 색이 바뀌어요 (✕ = 테두리 없애기)',
+      pen: '✏️ 끌어서 자유롭게 그려요 (고른 색 · 굵기)', eraser: '🧽 문지르면 지나간 곳이 지워져요 · 굵기로 지우개 크기 조절',
+      line: '／ 끌어서 곧은 선을 그려요', shape: '끌어서 도형을 그려요 (콕 누르면 기본 크기) · 안쪽은 고른 색으로 칠해져요',
+    };
     const abilityOpts = opts.abilities.map(([k, ab]) => `<option value="${k}">${ab.icon} ${ab.name}</option>`).join('');
     root.innerHTML = `
       <div class="ed">
@@ -153,13 +163,13 @@ const CUSTOM = (() => {
           <button class="edAct" data-act="dup" title="복사"><b>⧉</b><span>복사</span></button>
           <button class="edAct" data-act="front" title="맨 앞으로"><b>⬆</b><span>앞으로</span></button>
           <button class="edAct" data-act="back" title="맨 뒤로"><b>⬇</b><span>뒤로</span></button>
-          <button class="edAct" data-act="del" title="지우기"><b>🗑</b><span>지우기</span></button>
+          <button class="edAct" data-act="del" title="고른 도형 지우기"><b>🗑</b><span>삭제</span></button>
         </div>
         <div class="edMain">
           <div class="edCanvasWrap"><canvas class="edCanvas" width="720" height="480"></canvas>
-            <div class="edHint">→ 드론은 오른쪽을 바라봐요 · 그린 도형은 ✋로 옮기고, 오른쪽 아래 □를 끌어 크기 조절</div></div>
+            <div class="edHint"></div></div>
           <div class="edSide">
-            <div class="edRow"><button class="edMode on" data-mode="fill">🎨 칠하기</button><button class="edMode" data-mode="line">✏️ 선 색</button></div>
+            <div class="edRow">지금 색 <span class="edCur"></span></div>
             <div class="edPal">${PALETTE.map((c) => `<button class="sw" data-c="${c}" style="background:${c}"></button>`).join('')}<button class="sw none" data-c="" title="없음">✕</button></div>
             <label class="edRow">굵기 <input type="range" class="edLw" min="1" max="14" value="4"></label>
             <div class="edRow edTpl">스케치: ${Object.entries(TEMPLATES).map(([k, t]) => `<button data-tpl="${k}">${t.name}</button>`).join('')}</div>
@@ -173,10 +183,20 @@ const CUSTOM = (() => {
     const cv = root.querySelector('.edCanvas'), g = cv.getContext('2d');
     const pv = root.querySelector('.edPrev'), pg = pv.getContext('2d');
     const nameIn = root.querySelector('.edName'), abSel = root.querySelector('.edAb'), rotIn = root.querySelector('.edRot'), lwIn = root.querySelector('.edLw');
+    const hintEl = root.querySelector('.edHint'), curEl = root.querySelector('.edCur');
     nameIn.value = editing ? editing.name : '';
     abSel.value = editing ? editing.ability : 'bubble';
     rotIn.checked = editing ? !!editing.rotors : true;
+    // 그림은 따로 그린 뒤 배경 위에 얹음 (지우개가 배경 모눈까지 지우지 않도록)
+    const layer = document.createElement('canvas'); layer.width = 720; layer.height = 480;
+    const lg = layer.getContext('2d');
+    const probe = document.createElement('canvas').getContext('2d'); // 눌린 곳이 도형 안인지 검사
+    const eraserW = () => Math.max(6, lw * 2.5);
 
+    function showCur() {
+      curEl.style.background = color || '#fff'; curEl.textContent = color ? '' : '✕';
+      hintEl.textContent = HINTS[tool] || HINTS.shape;
+    }
     function render() {
       g.setTransform(3, 0, 0, 3, 0, 0);
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, DW, DH);
@@ -187,26 +207,36 @@ const CUSTOM = (() => {
       g.beginPath(); g.moveTo(DW / 2, 0); g.lineTo(DW / 2, DH); g.moveTo(0, DH / 2); g.lineTo(DW, DH / 2); g.stroke();
       if (rotIn.checked) ROTORS.forEach(([x, y]) => { g.strokeStyle = '#90caf9'; g.beginPath(); g.ellipse(x, y, 52, 10, 0, 0, Math.PI * 2); g.stroke(); });
       g.setLineDash([]);
-      drawDesign(g, shapes);
+      lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, 720, 480); lg.setTransform(3, 0, 0, 3, 0, 0);
+      drawDesign(lg, shapes);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.setTransform(3, 0, 0, 3, 0, 0);
       if (sel >= 0 && shapes[sel]) {
         const s = shapes[sel];
         g.strokeStyle = '#ff6d00'; g.lineWidth = 1; g.setLineDash([4, 3]); g.strokeRect(s.x - 3, s.y - 3, s.w + 6, s.h + 6); g.setLineDash([]);
         g.fillStyle = '#ffffff'; g.strokeStyle = '#ff6d00'; g.lineWidth = 1.5; g.fillRect(s.x + s.w - 1, s.y + s.h - 1, 8, 8); g.strokeRect(s.x + s.w - 1, s.y + s.h - 1, 8, 8);
+      }
+      if (hover && tool === 'eraser') {
+        g.strokeStyle = '#e53935'; g.lineWidth = 1; g.setLineDash([2, 2]);
+        g.beginPath(); g.arc(hover[0], hover[1], eraserW() / 2, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
       }
       // 미리보기 (게임 속 크기 x2)
       pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, pv.width, pv.height);
       pg.fillStyle = '#e3f2fd'; pg.fillRect(0, 0, pv.width, pv.height);
       pg.setTransform(2, 0, 0, 2, 0, 0);
       const tmp = { id: '_prev', v: Math.random(), shapes, rotors: rotIn.checked };
-      cache.delete('_prev'); draw(pg, tmp, 90, 42, 0, 0.6);
+      draw(pg, tmp, 90, 42, 0, 0.6);
       cache.forEach((_, k) => { if (k.startsWith('_prev')) cache.delete(k); });
     }
 
     const toD = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * DW, (e.clientY - r.top) / r.height * DH]; };
+    // 눌린 곳에 있는 맨 위 도형 (모양 그대로 검사)
     function hit(px, py) {
       for (let i = shapes.length - 1; i >= 0; i--) {
-        const s = shapes[i], pad = isStroke(s) ? 6 : 2;
-        if (px >= s.x - pad && px <= s.x + s.w + pad && py >= s.y - pad && py <= s.y + s.h + pad) return i;
+        const s = shapes[i];
+        if (s.t === 'erase') continue;
+        shapePath(probe, s);
+        if (isStroke(s)) { probe.lineWidth = Math.max(8, (s.lw || 3) + 4); probe.lineCap = 'round'; probe.lineJoin = 'round'; if (probe.isPointInStroke(px, py)) return i; }
+        else if (probe.isPointInPath(px, py) || (s.stroke && (probe.lineWidth = (s.lw || 2.5) + 3, probe.isPointInStroke(px, py)))) return i;
       }
       return -1;
     }
@@ -227,28 +257,42 @@ const CUSTOM = (() => {
         if (sel >= 0) { snap(); drag = { kind: 'move', x, y }; }
         render(); return;
       }
+      if (tool === 'fill' || tool === 'outline') {
+        const i = hit(x, y);
+        if (i >= 0) {
+          const s = shapes[i]; snap();
+          if (isStroke(s)) { if (color) s.stroke = color; }          // 선은 선 색을 바꿈
+          else if (tool === 'fill') s.fill = color;                   // 도형 안 전체를 한 번에 칠하기
+          else s.stroke = color;                                      // 테두리 색 (✕면 테두리 없음)
+        }
+        sel = -1; render(); return;
+      }
       snap();
-      if (tool === 'pen') shapes.push({ t: 'path', pts: [[x, y]], stroke: lineColor || OUTLINE, lw, fill: null, x, y, w: 0, h: 0 });
-      else if (tool === 'line') shapes.push({ t: 'line', pts: [[x, y], [x, y]], stroke: lineColor || OUTLINE, lw, fill: null, x, y, w: 0, h: 0 });
-      else shapes.push({ t: tool, x, y, w: 0, h: 0, fill: fillColor, stroke: lineColor, lw: Math.min(lw, 4) });
-      sel = shapes.length - 1;
-      drag = { kind: 'draw', x0: x, y0: y };
+      if (tool === 'pen') shapes.push({ t: 'path', pts: [[x, y]], stroke: color || OUTLINE, lw, fill: null, x, y, w: 0, h: 0 });
+      else if (tool === 'eraser') shapes.push({ t: 'erase', pts: [[x, y], [x + 0.1, y + 0.1]], lw: eraserW(), fill: null, x, y, w: 0, h: 0 });
+      else if (tool === 'line') shapes.push({ t: 'line', pts: [[x, y], [x, y]], stroke: color || OUTLINE, lw, fill: null, x, y, w: 0, h: 0 });
+      else shapes.push({ t: tool, x, y, w: 0, h: 0, fill: color, stroke: OUTLINE, lw: Math.min(lw, 4) });
+      sel = tool === 'eraser' ? -1 : shapes.length - 1;
+      drag = { kind: 'draw', x0: x, y0: y, idx: shapes.length - 1 };
       render();
     });
     cv.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      const [x, y] = toD(e), s = shapes[sel];
+      const [x, y] = toD(e);
+      if (!drag) { if (tool === 'eraser') { hover = [x, y]; render(); } return; }
+      hover = [x, y];
+      const s = shapes[drag.kind === 'draw' ? drag.idx : sel];
       if (!s) return;
       if (drag.kind === 'move') { moveShape(s, x - drag.x, y - drag.y); drag.x = x; drag.y = y; }
       else if (drag.kind === 'resize') resizeShape(s, drag.w + (x - drag.x), drag.h + (y - drag.y));
-      else if (s.t === 'path') { const l = s.pts[s.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 1.5) { s.pts.push([x, y]); Object.assign(s, bboxOf(s.pts)); } }
+      else if (s.t === 'path' || s.t === 'erase') { const l = s.pts[s.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 1.5) { s.pts.push([x, y]); Object.assign(s, bboxOf(s.pts)); } }
       else if (s.t === 'line') { s.pts[1] = [x, y]; Object.assign(s, bboxOf(s.pts)); }
       else { s.x = Math.min(drag.x0, x); s.y = Math.min(drag.y0, y); s.w = Math.abs(x - drag.x0); s.h = Math.abs(y - drag.y0); }
       render();
     });
+    cv.addEventListener('pointerleave', () => { if (hover && !drag) { hover = null; render(); } });
     const end = () => {
       if (drag && drag.kind === 'draw') {
-        const s = shapes[sel];
+        const s = shapes[drag.idx];
         if (s && !isStroke(s) && s.w < 4 && s.h < 4) { s.w = 44; s.h = 32; s.x -= 22; s.y -= 16; } // 콕 누르면 기본 크기
         if (s && s.t === 'path' && s.pts.length < 2) s.pts.push([s.pts[0][0] + 0.5, s.pts[0][1] + 0.5]);
         if (s && s.t === 'line' && s.w < 2 && s.h < 2) { s.pts[1] = [s.pts[0][0] + 40, s.pts[0][1]]; Object.assign(s, bboxOf(s.pts)); }
@@ -260,25 +304,22 @@ const CUSTOM = (() => {
 
     root.querySelectorAll('.edTool').forEach((b) => b.addEventListener('click', () => {
       tool = b.dataset.tool; root.querySelectorAll('.edTool').forEach((x) => x.classList.toggle('on', x === b));
-      if (tool !== 'select') sel = -1; render();
+      if (tool !== 'select') sel = -1;
+      cv.style.cursor = tool === 'fill' ? 'cell' : tool === 'select' ? 'pointer' : tool === 'eraser' ? 'none' : 'crosshair';
+      showCur(); render();
     }));
     root.querySelector('.edTool[data-tool="select"]').classList.add('on');
-    root.querySelectorAll('.edMode').forEach((b) => b.addEventListener('click', () => {
-      mode = b.dataset.mode; root.querySelectorAll('.edMode').forEach((x) => x.classList.toggle('on', x === b));
-    }));
     root.querySelectorAll('.sw').forEach((b) => b.addEventListener('click', () => {
-      const c = b.dataset.c || null, s = shapes[sel];
-      if (mode === 'fill') {
-        fillColor = c;
-        if (s && !isStroke(s)) { snap(); s.fill = c; }
-      } else {
-        if (c) lineColor = c; else lineColor = null;
-        if (s) { snap(); s.stroke = isStroke(s) ? (c || s.stroke) : c; }
+      color = b.dataset.c || null;
+      const s = shapes[sel];
+      if (s && tool === 'select') { // 고른 도형이 있으면 바로 칠하기
+        snap();
+        if (isStroke(s)) { if (color) s.stroke = color; } else s.fill = color;
       }
       root.querySelectorAll('.sw').forEach((x) => x.classList.toggle('on', x === b));
-      render();
+      showCur(); render();
     }));
-    lwIn.addEventListener('input', () => { lw = +lwIn.value; const s = shapes[sel]; if (s) { s.lw = lw; render(); } });
+    lwIn.addEventListener('input', () => { lw = +lwIn.value; const s = shapes[sel]; if (s) s.lw = lw; render(); });
     lwIn.addEventListener('change', () => snap());
     root.querySelectorAll('[data-tpl]').forEach((b) => b.addEventListener('click', () => {
       snap(); shapes = TEMPLATES[b.dataset.tpl].make(); sel = -1; render();
@@ -300,12 +341,13 @@ const CUSTOM = (() => {
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0 && document.activeElement !== nameIn) { snap(); shapes.splice(sel, 1); sel = -1; render(); }
     };
     window.addEventListener('keydown', onKey);
-    render();
+    root.querySelector(`.sw[data-c="${color}"]`).classList.add('on');
+    showCur(); render();
 
     return {
       // 저장: 성공하면 저장된 드론, 아니면 오류 문구
       save() {
-        if (!shapes.length) return '그림이 비어 있어요! 무언가 그려 주세요.';
+        if (!shapes.some((x) => x.t !== 'erase')) return '그림이 비어 있어요! 무언가 그려 주세요.';
         if (!editing && list.length >= MAX) return `나만의 드론은 ${MAX}개까지 저장할 수 있어요.`;
         const d = {
           id: editing ? editing.id : `c_${Date.now().toString(36)}`,

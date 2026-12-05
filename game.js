@@ -109,8 +109,13 @@
   const canUse = (s) => allDrones || DRONES.isAvailable(s, unlocked, owned);
   const stageOpen = (i) => allStages || i + 1 <= unlocked;
   // 누적 코인 (모든 단계에서 모은 코인의 합, 기기마다 저장) → 300개면 골드 드론
+  // 누적 코인 초기화 (한 번만): 2026-12 업데이트에서 모든 기기의 누적 코인을 0부터 다시 셈
+  if (store.read('droneCoin.coinReset', '') !== '2026-12') {
+    store.write('droneCoin.totalCoins', '0'); store.write('droneCoin.coinReset', '2026-12');
+  }
   let totalCoins = Math.max(0, parseInt(store.read('droneCoin.totalCoins', '0'), 10) || 0);
-  const goldOK = () => allDrones || totalCoins >= CONFIG.goldCost;
+  // 골드 드론은 전체 열기 기기에서도 누적 코인 300개를 모아야 열림
+  const goldOK = () => totalCoins >= CONFIG.goldCost;
   // 드론 찾기: 기본 36종 + 골드 드론 + 나만의 드론
   function findSkin(id) {
     if (id === 'gold') return DRONES.gold;
@@ -584,7 +589,7 @@
     if (m > 0) {
       const before = totalCoins;
       totalCoins += m; store.write('droneCoin.totalCoins', String(totalCoins));
-      if (before < CONFIG.goldCost && totalCoins >= CONFIG.goldCost && !allDrones) {
+      if (before < CONFIG.goldCost && totalCoins >= CONFIG.goldCost) {
         Sound.special(); banner = { skin: DRONES.gold, kind: 'gold', life: 3, max: 3 };
       }
     }
@@ -651,7 +656,6 @@
         for (let i = 0; i < 10; i++) particles.push({ x: dx0 + rand(-30, 30), y: drone.y + rand(-10, 20), vx: rand(-30, 30), vy: -rand(60, 140), life: 1.2, max: 1.2, color: pick(['#ff4d6d', '#ff8fab']), size: rand(6, 10), grav: 0, kind: 'heart' });
         break;
       case 'magnet': case 'slow': case 'double': case 'dash': fx[ab.type] = ab.dur; break;
-      case 'goldrush': fx.magnet = ab.dur; fx.double = ab.dur; break;
       case 'proj':
         for (let v = 0; v < (ab.volleys || 1); v++) ab.shots.forEach((a, i) => pendingShots.push({ t: v * 0.35 + (ab.burst || 0) * i, ab, ang: a + v * 0.2 }));
         break;

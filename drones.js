@@ -635,7 +635,7 @@ const DRONES = (() => {
     lightning: { name: '번개',           icon: '⚡', type: 'lightning', count: 4, desc: '가까운 새 4마리에 번개! (15단계에서는 대번개: 익룡 전멸·운석 파괴)' },
     carrots:   { name: '당근 발사',      icon: '🥕', type: 'proj', look: 'carrot', shots: [-0.1, 0.1], speed: 650, r: 9, desc: '당근 2개를 쏴요' },
     shell:     { name: '등껍질 방패',    icon: '🐢', type: 'shield', dur: 7, look: 'shell', desc: '7초 동안 등껍질로 숨어요' },
-    goldRush:  { name: '골드 러시',      icon: '💰', type: 'goldrush', dur: 7, desc: '7초 동안 코인을 끌어당기고 2배로!' },
+    goldRush:  { name: '골드 자석',      icon: '💰', type: 'magnet', dur: 7, desc: '7초 동안 코인을 끌어당겨요' },
     laser:     { name: '로봇 레이저',    icon: '🤖', type: 'beam', dur: 1.1, look: 'laser', desc: '레이저로 새를 물리쳐요' },
   };
   const ABILITY_OF = {

@@ -45,9 +45,16 @@
       { target: 60, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
       { target: 60, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.6, box: 0.27, gift: 0.09, star: 0.05 },
       { target: 60, speed: 320, interval: 1.3,  birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.5, box: 0.27, gift: 0.09, star: 0.06, dino: true, meteorAt: 40 },
+      // 16~20단계: 11~14단계 규칙 + 클리어 코인 65개 (배경만 달라요, 19단계는 물고기)
+      { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, sea: true },
+      { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
     ],
     maxGiftsPerRun: 2,    // 한 판에 선물박스가 나오는 최대 횟수
     maxStarsPerRun: 1,    // 한 판에 별이 나오는 최대 횟수 (가끔만!)
+    goldCost: 300,        // 골드 드론을 얻는 누적 코인 수
   };
   const LAST = CONFIG.stages.length - 1;
   const LANE_H = (CONFIG.playBottom - CONFIG.playTop) / CONFIG.lanes;
@@ -56,6 +63,7 @@
   const FONT = "'Jua', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
   const BIRD_COLORS = ['#4f86f7', '#ef5b7a', '#8e6cf0', '#22b07d', '#f08a24'];
   const PTERO_COLORS = ['#8d6e63', '#7c8f55', '#a1887f', '#6d7f8f', '#9c6b5a'];
+  const FISH_COLORS = ['#ff7043', '#ffca28', '#7e57c2', '#26a69a', '#ef5350', '#ec407a'];
   const SPACE_STAGE = 9;
 
   // ===== 캔버스 =====
@@ -100,9 +108,22 @@
   const allStages = CONFIG.unlockAllStages || deviceUnlock;
   const canUse = (s) => allDrones || DRONES.isAvailable(s, unlocked, owned);
   const stageOpen = (i) => allStages || i + 1 <= unlocked;
+  // 누적 코인 (모든 단계에서 모은 코인의 합, 기기마다 저장) → 300개면 골드 드론
+  let totalCoins = Math.max(0, parseInt(store.read('droneCoin.totalCoins', '0'), 10) || 0);
+  const goldOK = () => allDrones || totalCoins >= CONFIG.goldCost;
+  // 드론 찾기: 기본 36종 + 골드 드론 + 나만의 드론
+  function findSkin(id) {
+    if (id === 'gold') return DRONES.gold;
+    if (id && id.startsWith('c_')) { const d = CUSTOM.get(id); if (d) return CUSTOM.toSkin(d); }
+    return DRONES.get(id);
+  }
+  const usable = (s) => (s.id === 'gold' ? goldOK() : s.custom ? true : canUse(s));
+  function drawSkin(g, s, x, y, ang, rot, t) {
+    if (s.custom) CUSTOM.draw(g, s.design, x, y, ang, rot); else DRONES.draw(g, s, x, y, ang, rot, t);
+  }
   let skinId = store.read('droneCoin.skin', 'orange');
-  if (DRONES.get(skinId).id !== skinId || !canUse(DRONES.get(skinId))) skinId = 'orange';
-  const skin = () => DRONES.get(skinId);
+  if (findSkin(skinId).id !== skinId || !usable(findSkin(skinId))) skinId = 'orange';
+  const skin = () => { const s = findSkin(skinId); if (s.id !== skinId) skinId = 'orange'; return s; };
   const maxHearts = () => CONFIG.hearts + (skin().bonusHeart || 0);
   let newSkins = [];   // 방금 단계를 깨서 새로 열린 드론
   let gotSkins = [];   // 이번 판에 선물박스/별로 얻은 드론
@@ -223,7 +244,7 @@
   const panel = document.getElementById('panel');
   function showPanel(html, buttons = []) {
     panel.innerHTML = html;
-    panel.classList.remove('wide');
+    panel.classList.remove('wide', 'editorPanel');
     if (buttons.length) {
       const box = document.createElement('div'); box.className = 'btns';
       buttons.forEach((b) => {
@@ -259,7 +280,7 @@
         <p>🐦 새를 피하고 💰 코인을 모아요. 💗 하트는 3개! 새와 3번 부딪히면 끝나요.</p>
       </div>
       ${stageHtml}
-      <p><small>💾 이 기기의 기록: <b>${Math.min(unlocked, CONFIG.stages.length)}단계</b>까지 열림 · 얻은 선물/별 드론 <b>${owned.size}개</b>${deviceUnlock ? ' · 🔓 이 기기는 전체 열림' : ''}</small></p>
+      <p><small>💾 이 기기의 기록: <b>${Math.min(unlocked, CONFIG.stages.length)}단계</b>까지 열림 · 얻은 선물/별 드론 <b>${owned.size}개</b> · 💰 누적 코인 <b>${totalCoins}</b>${goldOK() ? ' (골드 드론 ✔)' : ` / ${CONFIG.goldCost}`} · 🎨 나만의 드론 <b>${CUSTOM.list().length}</b>${deviceUnlock ? ' · 🔓 이 기기는 전체 열림' : ''}</small></p>
     `, [{ label: cont > 1 ? `${cont}단계 이어하기` : '게임 시작!', primary: true, onClick: () => showDroneSelect(cont - 1) }]);
     panel.classList.add('wide');
     panel.querySelectorAll('.stageBtn').forEach((b) => b.addEventListener('click', () => { Sound.init(); showDroneSelect(+b.dataset.s); }));
@@ -274,37 +295,120 @@
     const ab = s.ability;
     return `<b>${s.name}</b> · ${ab.icon} <b>${ab.name}</b>: ${ab.desc} (${CONFIG.abilityFromStage}단계부터, 한 판에 ${CONFIG.abilityUses}번)${s.bonusHeart ? ` · 💗 하트 ${CONFIG.hearts + s.bonusHeart}개` : ''}`;
   }
-  function showDroneSelect(startIdx) {
+  // 페이지: 'basic' = 기본 드론 36종, 'special' = 골드 드론·나만의 드론, 'mine' = 나만의 드론 목록
+  let selectPage = 'basic';
+  function pickSkin(s) {
+    Sound.init(); Sound.coin();
+    skinId = s.id; store.write('droneCoin.skin', skinId);
+    const info = panel.querySelector('#abInfo'); if (info) info.innerHTML = abilityText(s);
+    panel.querySelectorAll('[data-pick]').forEach((c) => c.classList.toggle('selected', c.dataset.pick === s.id));
+  }
+  function previewCanvas(card, s, w = 240, h = 124, x = 60, y = 35) {
+    const cv = card.querySelector('canvas'); if (!cv) return;
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'); g.scale(2, 2);
+    drawSkin(g, s, x, y, 0, 0.6, 0.2);
+  }
+  function showDroneSelect(startIdx, page = selectPage) {
     state = 'title';
-    const cards = DRONES.skins.map((s) => {
-      const locked = !canUse(s);
-      return `<button class="droneCard${s.id === skinId ? ' selected' : ''}${s.special ? ' special' : ''}" data-id="${s.id}" ${locked ? 'disabled' : ''}>
-        <canvas width="240" height="150"></canvas>
-        <span>${locked ? lockLabel(s) : s.name}</span></button>`;
-    }).join('');
-    const count = DRONES.skins.filter(canUse).length;
+    selectPage = page;
+    const tabs = `<div class="selTabs">
+      <button class="selTab${page === 'basic' ? ' on' : ''}" data-page="basic">🚁 드론 36종 <small>(${DRONES.skins.filter(canUse).length} 열림)</small></button>
+      <button class="selTab${page !== 'basic' ? ' on' : ''}" data-page="special">✨ 특별 드론 (골드 · 나만의 드론)</button></div>`;
+    let body = '';
+    if (page === 'basic') {
+      body = `<div class="droneGrid">${DRONES.skins.map((s) => {
+        const locked = !canUse(s);
+        return `<button class="droneCard${s.id === skinId ? ' selected' : ''}${s.special ? ' special' : ''}" data-pick="${s.id}" ${locked ? 'disabled' : ''}>
+          <canvas width="240" height="150"></canvas><span>${locked ? lockLabel(s) : s.name}</span></button>`;
+      }).join('')}</div>`;
+    } else if (page === 'special') {
+      const gOK = goldOK(), pct = Math.min(100, Math.round((totalCoins / CONFIG.goldCost) * 100));
+      const mine = CUSTOM.list();
+      body = `<div class="specialRow">
+        <button class="bigCard gold${skinId === 'gold' ? ' selected' : ''}" data-pick="gold" ${gOK ? '' : 'disabled'}>
+          <canvas width="360" height="200"></canvas>
+          <b>💰 골드 드론</b>
+          ${gOK ? '<span>황금 초록 드론 · 하트 4개</span>'
+            : `<span>🔒 누적 코인 <b>${totalCoins}</b> / ${CONFIG.goldCost}</span><span class="bar"><i style="width:${pct}%"></i></span>`}
+        </button>
+        <div class="bigCard mineCard">
+          <canvas width="360" height="200"></canvas>
+          <b>🎨 나만의 드론</b>
+          <span>직접 그리고 색칠한 드론 · ${mine.length} / ${CUSTOM.MAX}</span>
+          <button class="btn primary goMine">나만의 드론 보기 ▶</button>
+        </div>
+      </div>
+      <p><small>💰 지금까지 모은 코인(누적): <b>${totalCoins}</b>개 · 코인 ${CONFIG.goldCost}개를 모으면 골드 드론!</small></p>`;
+    } else {
+      const mine = CUSTOM.list();
+      body = `<div class="droneGrid mineGrid">${mine.map((d) => `
+        <div class="droneCard mine${d.id === skinId ? ' selected' : ''}" data-pick="${d.id}">
+          <canvas width="240" height="150"></canvas><span>${escapeHtml(d.name)}</span>
+          <div class="mineBtns"><button class="mEdit" data-id="${d.id}" title="고치기">✏️</button><button class="mDel" data-id="${d.id}" title="지우기">🗑</button></div>
+        </div>`).join('')}
+        ${mine.length < CUSTOM.MAX ? '<button class="droneCard newCard"><b>＋</b><span>새로 만들기</span></button>' : ''}
+      </div>
+      <p><small>🎨 나만의 드론 ${mine.length} / ${CUSTOM.MAX} · 카드를 누르면 골라지고, ✏️로 고치고 🗑로 지워요</small></p>`;
+    }
     showPanel(`
-      <h2>🚁 ${startIdx + 1}단계 · 내 드론을 골라요! <small>(${count} / ${DRONES.skins.length})${allDrones ? '' : ' · 🎁선물박스·⭐별로 새 드론!'}</small></h2>
+      <h2>🚁 ${startIdx + 1}단계 · 내 드론을 골라요!</h2>${tabs}
       <p class="abInfo" id="abInfo">${abilityText(skin())}</p>
-      <div class="droneGrid">${cards}</div>
+      ${body}
     `, [
       { label: '이 드론으로 출발! ▶', primary: true, onClick: () => startStage(startIdx) },
+      ...(page === 'mine' ? [{ label: '◀ 특별 드론', onClick: () => showDroneSelect(startIdx, 'special') }] : []),
       { label: '뒤로', onClick: showTitle },
     ]);
     panel.classList.add('wide');
-    const info = panel.querySelector('#abInfo');
-    panel.querySelectorAll('.droneCard').forEach((card) => {
-      const s = DRONES.get(card.dataset.id), cv = card.querySelector('canvas'), g = cv.getContext('2d');
-      g.scale(2, 2);
-      DRONES.draw(g, s, 60, 42, 0, 0.6, 0.2);
-      card.addEventListener('click', () => {
-        Sound.init(); Sound.coin();
-        skinId = s.id; store.write('droneCoin.skin', skinId);
-        info.innerHTML = abilityText(s);
-        panel.querySelectorAll('.droneCard').forEach((c) => c.classList.toggle('selected', c === card));
-      });
+    panel.querySelectorAll('.selTab').forEach((b) => b.addEventListener('click', () => { Sound.init(); showDroneSelect(startIdx, b.dataset.page); }));
+    // 카드 미리보기와 고르기
+    panel.querySelectorAll('[data-pick]').forEach((card) => {
+      const s = findSkin(card.dataset.pick);
+      if (card.classList.contains('bigCard')) previewCanvas(card, s, 360, 200, 90, 50); else previewCanvas(card, s);
+      card.addEventListener('click', (e) => { if (e.target.closest('.mineBtns')) return; if (!card.disabled) pickSkin(s); });
     });
+    const mineCard = panel.querySelector('.mineCard');
+    if (mineCard) {
+      const mine = CUSTOM.list(), sel = mine.find((d) => d.id === skinId) || mine[mine.length - 1];
+      const cv = mineCard.querySelector('canvas'), g = cv.getContext('2d'); g.scale(2, 2);
+      if (sel) drawSkin(g, CUSTOM.toSkin(sel), 90, 50, 0, 0.6, 0.2);
+      else { g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🖌️', 90, 64); }
+      mineCard.querySelector('.goMine').addEventListener('click', () => { Sound.init(); showDroneSelect(startIdx, 'mine'); });
+    }
+    const nc = panel.querySelector('.newCard');
+    if (nc) nc.addEventListener('click', () => { Sound.init(); showEditor(startIdx, null); });
+    panel.querySelectorAll('.mEdit').forEach((b) => b.addEventListener('click', () => { Sound.init(); showEditor(startIdx, b.dataset.id); }));
+    panel.querySelectorAll('.mDel').forEach((b) => b.addEventListener('click', () => {
+      const d = CUSTOM.get(b.dataset.id);
+      if (!d || !window.confirm(`'${d.name}'을(를) 지울까요? 지우면 되돌릴 수 없어요.`)) return;
+      CUSTOM.remove(d.id);
+      if (skinId === d.id) { skinId = 'orange'; store.write('droneCoin.skin', skinId); }
+      showDroneSelect(startIdx, 'mine');
+    }));
   }
+
+  // 🎨 나만의 드론 만들기 화면
+  let editor = null;
+  function showEditor(startIdx, id) {
+    state = 'title';
+    const design = id ? CUSTOM.get(id) : null;
+    const abilities = Object.entries(DRONES.abilities).filter(([k]) => k !== 'goldRush' && k !== 'fire');
+    showPanel(`<h2>🎨 ${design ? '나만의 드론 고치기' : '나만의 드론 만들기'} <small>(${CUSTOM.list().length} / ${CUSTOM.MAX})</small></h2>
+      <div id="edRoot"></div><p class="edMsg" id="edMsg"></p>`, [
+      { label: '💾 저장하기', primary: true, onClick: () => {
+        const r = editor.save();
+        if (typeof r === 'string') { panel.querySelector('#edMsg').textContent = r; return; }
+        editor.close(); editor = null;
+        skinId = r.id; store.write('droneCoin.skin', skinId);
+        showDroneSelect(startIdx, 'mine');
+      } },
+      { label: '취소', onClick: () => { editor.close(); editor = null; showDroneSelect(startIdx, 'mine'); } },
+    ]);
+    panel.classList.add('wide', 'editorPanel');
+    editor = CUSTOM.openEditor(panel.querySelector('#edRoot'), { design, abilities });
+  }
+  const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function startStage(i) {
     resetStage(i);
@@ -342,7 +446,10 @@
     7: `✨ 8단계부터 <b>특수 기능 버튼</b>을 쓸 수 있어요! ⭐ 가끔 <b>별</b>도 나와요! 별을 잡으면 ${allDrones ? '코인 보너스!' : '반짝이는 특별한 드론을 얻어요!'}`,
     9: '👨‍🚀 10단계는 <b>우주</b>! 새들도 우주복을 입었어요!',
     10: '↗️ 11단계부터는 새가 <b>대각선</b>으로도 날아요!',
-    14: '🦖 마지막 15단계는 <b>공룡시대</b>! 코인 40개를 모으면… 무슨 일이 생길까요?',
+    14: '🦖 15단계는 <b>공룡시대</b>! 코인 40개를 모으면… 무슨 일이 생길까요?',
+    15: '🌏 16단계부터는 새로운 세계 여행! 클리어 코인은 <b>65개</b>예요.',
+    18: '🐠 19단계는 <b>바닷속</b>! 새 대신 <b>물고기</b>를 피해요!',
+    19: '🦒 마지막 20단계는 <b>사파리</b>! 힘내요!',
   };
 
   function stageCleared() {
@@ -350,13 +457,13 @@
     if (stageIdx === LAST) {
       showPanel(`
         <h1>🏆 GAME CLEAR! 🏆</h1>
-        <p class="big">15단계를 모두 깼어요! 서울에서 공룡시대까지 날아간 최고의 드론 조종사예요! 🎉</p>
-        <p>서울 → 보스턴 → 대전 → 뉴욕 → 놀이터 → 파리 → 런던 → 시카고 → LA → 우주 → 샌프란시스코 → 워싱턴 DC → 세종 → 마드리드 → 공룡시대</p>
+        <p class="big">${CONFIG.stages.length}단계를 모두 깼어요! 서울에서 사파리까지 날아간 최고의 드론 조종사예요! 🎉</p>
+        <p>${BG.stages.map((x) => x.name).join(' → ')}</p>
         ${gotHtml()}
         <p>모은 드론: <b>${DRONES.skins.filter(canUse).length} / ${DRONES.skins.length}</b> · 다시 하면서 드론을 모두 모아 봐요!</p>
       `, [
         { label: '처음 화면', primary: true, onClick: showTitle },
-        { label: '15단계 다시', onClick: () => showDroneSelect(LAST) },
+        { label: `${LAST + 1}단계 다시`, onClick: () => showDroneSelect(LAST) },
       ]);
     } else {
       const next = BG.stages[stageIdx + 1];
@@ -380,7 +487,7 @@
     const st = CONFIG.stages[stageIdx];
     return Object.assign({
       type: 'bird', x: W + 40, phase: Math.random() * 6,
-      color: pick(st.dino ? PTERO_COLORS : BIRD_COLORS), ptero: !!st.dino, fire: !!(st.dino && rage),
+      color: pick(st.dino ? PTERO_COLORS : st.sea ? FISH_COLORS : BIRD_COLORS), ptero: !!st.dino, fish: !!st.sea, puff: Math.random() < 0.3, fire: !!(st.dino && rage),
       shootCd: rand(0.2, 0.9), shots: 0,
     }, extra);
   }
@@ -471,7 +578,17 @@
       floatText(o.x, o.y - 26, `${kind === 'star' ? '⭐ 별' : '🎁 선물'} 보너스! +${n}개`, '#ff6d00', 30);
     }
   }
-  const addCoins = (n) => { coins += fx.double > 0 ? n * 2 : n; };
+  const addCoins = (n) => {
+    const m = fx.double > 0 ? n * 2 : n;
+    coins += m;
+    if (m > 0) {
+      const before = totalCoins;
+      totalCoins += m; store.write('droneCoin.totalCoins', String(totalCoins));
+      if (before < CONFIG.goldCost && totalCoins >= CONFIG.goldCost && !allDrones) {
+        Sound.special(); banner = { skin: DRONES.gold, kind: 'gold', life: 3, max: 3 };
+      }
+    }
+  };
 
   // ===== 효과 =====
   function burst(x, y, colors, n = 12, speed = 220, size = [3, 6], grav = 300) {
@@ -534,6 +651,7 @@
         for (let i = 0; i < 10; i++) particles.push({ x: dx0 + rand(-30, 30), y: drone.y + rand(-10, 20), vx: rand(-30, 30), vy: -rand(60, 140), life: 1.2, max: 1.2, color: pick(['#ff4d6d', '#ff8fab']), size: rand(6, 10), grav: 0, kind: 'heart' });
         break;
       case 'magnet': case 'slow': case 'double': case 'dash': fx[ab.type] = ab.dur; break;
+      case 'goldrush': fx.magnet = ab.dur; fx.double = ab.dur; break;
       case 'proj':
         for (let v = 0; v < (ab.volleys || 1); v++) ab.shots.forEach((a, i) => pendingShots.push({ t: v * 0.35 + (ab.burst || 0) * i, ab, ang: a + v * 0.2 }));
         break;
@@ -921,11 +1039,12 @@
 
   // ===== 그리기 =====
   function drawDrone(x, y, ang, rot) {
-    DRONES.draw(ctx, skin(), x, y, ang, rot, time);
+    drawSkin(ctx, skin(), x, y, ang, rot, time);
   }
 
   function drawBird(o) {
     if (o.ptero) { drawPtero(o); return; }
+    if (o.fish) { drawFish(o); return; }
     const g = ctx, flap = Math.sin(o.phase * 14), space = stageIdx === SPACE_STAGE;
     const body = space ? '#eef1f4' : o.color;
     g.save(); g.translate(o.x, o.y);
@@ -983,6 +1102,38 @@
     }
     if (o.flee) drawDefeatOverlay(g, o);
     g.restore();
+  }
+
+  // 🐠 물고기 (19단계 바닷속)
+  function drawFish(o) {
+    const g = ctx, wag = Math.sin(o.phase * 12) * 0.35, dark = shade(o.color, -35);
+    g.save(); g.translate(o.x, o.y);
+    if (o.flee) fleeTransform(g, o);
+    g.save(); g.translate(16, 0); g.rotate(wag);
+    g.fillStyle = dark; g.beginPath(); g.moveTo(0, 0); g.lineTo(18, -14); g.quadraticCurveTo(12, 0, 18, 14); g.closePath(); g.fill();
+    g.restore();
+    g.fillStyle = dark; g.beginPath(); g.moveTo(-6, -12); g.quadraticCurveTo(4, -26, 12, -11); g.fill();
+    if (o.puff) {
+      g.strokeStyle = dark; g.lineWidth = 2;
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 17, Math.sin(a) * 14); g.lineTo(Math.cos(a) * 24, Math.sin(a) * 20); g.stroke(); }
+    }
+    g.fillStyle = o.color; g.beginPath(); g.ellipse(0, 0, 21, o.puff ? 17 : 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = shade(o.color, 50); g.beginPath(); g.ellipse(-2, 6, 13, 6, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1.5;
+    for (const x of [2, 8]) { g.beginPath(); g.arc(x, 0, 9, -1, 1); g.stroke(); }
+    g.fillStyle = dark; g.beginPath(); g.ellipse(4, 6, 6, 3, 0.6 + wag, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(-10, -4, 5.5, 0, Math.PI * 2); g.fill();
+    if (o.flee) {
+      g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); g.moveTo(-13, -7); g.lineTo(-7, -1); g.moveTo(-7, -7); g.lineTo(-13, -1); g.stroke();
+    } else {
+      g.fillStyle = '#111'; g.beginPath(); g.arc(-12, -3.5, 2.8, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#222'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-17, -12); g.lineTo(-5, -8); g.stroke(); g.lineCap = 'butt';
+    }
+    g.fillStyle = '#7f0000'; g.beginPath(); g.ellipse(-19, 4, 4, 3, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-22, 2); g.lineTo(-20, 5); g.lineTo(-18, 2); g.fill();
+    if (o.flee) drawDefeatOverlay(g, o);
+    g.restore();
+    if (!o.flee && Math.random() < 0.04) particles.push({ x: o.x - 22, y: o.y, vx: -20, vy: -60, life: 0.8, max: 0.8, color: 'rgba(255,255,255,0.7)', size: 3, grav: -20 });
   }
 
   // 🦖 익룡 (15단계)
@@ -1544,16 +1695,16 @@
   // 새 드론 획득 알림
   function drawBanner() {
     if (!banner) return;
-    const g = ctx, a = Math.min(1, banner.life * 2, (2.4 - banner.life) * 4);
+    const g = ctx, a = Math.min(1, banner.life * 2, ((banner.max || 2.4) - banner.life) * 4);
     g.save(); g.globalAlpha = Math.max(0, a);
     const bw = 520, bh = 92, x = (W - bw) / 2, y = 70;
-    g.fillStyle = banner.kind === 'star' ? '#fff8d6' : '#fff0f0';
+    g.fillStyle = banner.kind === 'gold' ? '#fff6d0' : banner.kind === 'star' ? '#fff8d6' : '#fff0f0';
     rr(g, x, y, bw, bh, 22); g.fill();
-    g.strokeStyle = banner.kind === 'star' ? '#ffb300' : '#e53935'; g.lineWidth = 5; g.stroke();
-    DRONES.draw(g, banner.skin, x + 70, y + bh / 2 + 4, 0, time * 40, time);
+    g.strokeStyle = banner.kind === 'gold' ? '#d4a017' : banner.kind === 'star' ? '#ffb300' : '#e53935'; g.lineWidth = 5; g.stroke();
+    drawSkin(g, banner.skin, x + 70, y + bh / 2 + 4, 0, time * 40, time);
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.font = `20px ${FONT}`; g.fillStyle = banner.kind === 'star' ? '#e08a00' : '#d32f2f';
-    g.fillText(banner.kind === 'star' ? '⭐ 특별한 드론 획득!' : '🎁 새 드론 획득!', x + 130, y + 24);
+    g.fillText(banner.kind === 'gold' ? `💰 누적 코인 ${CONFIG.goldCost}개! 골드 드론 획득!` : banner.kind === 'star' ? '⭐ 특별한 드론 획득!' : '🎁 새 드론 획득!', x + 130, y + 24);
     g.font = `26px ${FONT}`; g.fillStyle = '#4a3a28';
     g.fillText(banner.skin.name, x + 130, y + 52);
     g.font = `15px ${FONT}`; g.fillStyle = '#6a1b9a';

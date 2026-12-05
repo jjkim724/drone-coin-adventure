@@ -577,7 +577,21 @@ const DRONES = (() => {
     g.fillStyle = '#ffca28'; g.beginPath(); g.arc(-22, 0, 3, 0, Math.PI * 2); g.arc(22, 0, 3, 0, Math.PI * 2); g.fill();
   }
 
-  const SHAPES = { classic, quad, heli, bee, rocket, ufo, plane, balloon, fish, butterfly, cat, car, starbody, crystal, unicorn, phoenix,
+  // ===== 💰 골드 드론: 초록 드론 모양을 황금으로 =====
+  function gold(g, s, rot, t) {
+    classic(g, s, rot, t);
+    // 금속 테두리와 반짝임
+    g.strokeStyle = '#fff3b0'; g.lineWidth = 1.5; rr(g, -21, -9, 42, 20, 9); g.stroke();
+    const k = (t * 0.7) % 2;
+    g.save(); rr(g, -24, -12, 48, 26, 12); g.clip();
+    g.fillStyle = `rgba(255,255,255,${0.75 * Math.max(0, 1 - Math.abs(k - 0.5) * 2)})`;
+    g.beginPath(); g.moveTo(-30 + k * 50, -14); g.lineTo(-22 + k * 50, -14); g.lineTo(-34 + k * 50, 16); g.lineTo(-42 + k * 50, 16); g.fill();
+    g.restore();
+    g.fillStyle = '#fff59d'; g.beginPath(); g.moveTo(-6, -15); g.lineTo(-2, -22); g.lineTo(2, -15); g.lineTo(6, -22); g.lineTo(10, -15); g.closePath(); g.fill();
+    g.strokeStyle = '#b8860b'; g.lineWidth = 1; g.stroke();
+  }
+
+  const SHAPES = { gold, classic, quad, heli, bee, rocket, ufo, plane, balloon, fish, butterfly, cat, car, starbody, crystal, unicorn, phoenix,
     mango, pineapple, orangeFruit, strawberry, watermelon, banana, shark, tiger, penguin, octopus, panda, dragon, rabbit, turtle, robot };
 
   // ===== 특수 기능 (드론마다 1개, 한 판에 3번) =====
@@ -621,6 +635,7 @@ const DRONES = (() => {
     lightning: { name: '번개',           icon: '⚡', type: 'lightning', count: 4, desc: '가까운 새 4마리에 번개! (15단계에서는 대번개: 익룡 전멸·운석 파괴)' },
     carrots:   { name: '당근 발사',      icon: '🥕', type: 'proj', look: 'carrot', shots: [-0.1, 0.1], speed: 650, r: 9, desc: '당근 2개를 쏴요' },
     shell:     { name: '등껍질 방패',    icon: '🐢', type: 'shield', dur: 7, look: 'shell', desc: '7초 동안 등껍질로 숨어요' },
+    goldRush:  { name: '골드 러시',      icon: '💰', type: 'goldrush', dur: 7, desc: '7초 동안 코인을 끌어당기고 2배로!' },
     laser:     { name: '로봇 레이저',    icon: '🤖', type: 'beam', dur: 1.1, look: 'laser', desc: '레이저로 새를 물리쳐요' },
   };
   const ABILITY_OF = {
@@ -632,11 +647,14 @@ const DRONES = (() => {
     rabbit: 'carrots', turtle: 'shell', robot: 'laser',
   };
   SKINS.forEach((s) => { s.ability = ABILITIES[ABILITY_OF[s.id]]; });
+  // 골드 드론: 36종 페이지와 따로, '특별 드론' 페이지에서 고름 (누적 코인 300개)
+  const GOLD = { id: 'gold', name: '골드 드론', shape: 'gold', c1: '#fff176', c2: '#d4a017', edge: '#8d6e00', special: true, bonusHeart: 1, ability: ABILITIES.goldRush };
 
 
   return {
     skins: SKINS,
     abilities: ABILITIES,
+    gold: GOLD,
     get(id) { return SKINS.find((s) => s.id === id) || SKINS[0]; },
     // 고를 수 있는지: 단계 드론은 열린 단계로, 선물/별 드론은 얻었는지로 판단
     isAvailable(s, unlockedStage, owned) { return s.stage ? s.stage <= unlockedStage : owned.has(s.id); },

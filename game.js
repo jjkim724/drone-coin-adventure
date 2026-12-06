@@ -51,6 +51,12 @@
       { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
       { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, sea: true },
       { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      // 21~25단계: 클리어 코인 65개, 가끔 새가 1초 동안 갑자기 빨라짐(dash). 23단계는 코코넛, 25단계는 재규어
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true, coconut: 0.4 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true, jaguarAt: 40 },
     ],
     maxGiftsPerRun: 2,    // 한 판에 선물박스가 나오는 최대 횟수
     maxStarsPerRun: 1,    // 한 판에 별이 나오는 최대 횟수 (가끔만!)
@@ -176,6 +182,7 @@
   let hearts = CONFIG.hearts, invuln = 0, playT = 0, giftSpawned = 0, starSpawned = 0;
   let abUses = CONFIG.abilityUses, fx;
   let meteor = null, rage = false, shakeT = 0, flash = 0;
+  let jaguar = null, jaguarDone = false;   // 25단계 정글의 재규어
 
   function resetFx() {
     fx = { shield: 0, shieldLook: '', magnet: 0, slow: 0, double: 0, dash: 0, warp: 0, rainbow: 0, cone: null, swipe: null, ring: null, beam: null, booms: [] };
@@ -189,6 +196,7 @@
     hearts = maxHearts(); invuln = 0; playT = 0; giftSpawned = 0; starSpawned = 0;
     abUses = CONFIG.abilityUses; resetFx();
     meteor = null; rage = false; shakeT = 0; flash = 0;
+    jaguar = null; jaguarDone = false;
     gotSkins = [];
     updateSkillBtn();
   }
@@ -454,7 +462,10 @@
     14: '🦖 15단계는 <b>공룡시대</b>! 코인 40개를 모으면… 무슨 일이 생길까요?',
     15: '🌏 16단계부터는 새로운 세계 여행! 클리어 코인은 <b>65개</b>예요.',
     18: '🐠 19단계는 <b>바닷속</b>! 새 대신 <b>물고기</b>를 피해요!',
-    19: '🦒 마지막 20단계는 <b>사파리</b>! 힘내요!',
+    19: '🦒 20단계는 <b>사파리</b>!',
+    20: '⚡ 21단계부터는 가끔 새가 <b>갑자기 쌩!</b> 빨라져요. 머리 위에 <b>!</b>가 뜨면 조심!',
+    22: '🥥 23단계 하와이에서는 새와 함께 <b>코코넛</b>도 날아와요!',
+    24: '🐆 마지막 25단계는 <b>정글</b>! 코인 40개를 모으면 <b>재규어</b>가 나타나요. 특수 기능으로 물리쳐요!',
   };
 
   function stageCleared() {
@@ -462,7 +473,7 @@
     if (stageIdx === LAST) {
       showPanel(`
         <h1>🏆 GAME CLEAR! 🏆</h1>
-        <p class="big">${CONFIG.stages.length}단계를 모두 깼어요! 서울에서 사파리까지 날아간 최고의 드론 조종사예요! 🎉</p>
+        <p class="big">${CONFIG.stages.length}단계를 모두 깼어요! 서울에서 ${BG.stages[LAST].name}까지 날아간 최고의 드론 조종사예요! 🎉</p>
         <p>${BG.stages.map((x) => x.name).join(' → ')}</p>
         ${gotHtml()}
         <p>모은 드론: <b>${DRONES.skins.filter(canUse).length} / ${DRONES.skins.length}</b> · 다시 하면서 드론을 모두 모아 봐요!</p>
@@ -492,7 +503,7 @@
     const st = CONFIG.stages[stageIdx];
     return Object.assign({
       type: 'bird', x: W + 40, phase: Math.random() * 6,
-      color: pick(st.dino ? PTERO_COLORS : st.sea ? FISH_COLORS : BIRD_COLORS), ptero: !!st.dino, fish: !!st.sea, puff: Math.random() < 0.3, fire: !!(st.dino && rage),
+      color: pick(st.dino ? PTERO_COLORS : st.sea ? FISH_COLORS : BIRD_COLORS), ptero: !!st.dino, fish: !!st.sea, puff: Math.random() < 0.3, coconut: !!(st.coconut && Math.random() < st.coconut), fire: !!(st.dino && rage),
       shootCd: rand(0.2, 0.9), shots: 0,
     }, extra);
   }
@@ -647,6 +658,7 @@
     if (abUses <= 0) return;
     const ab = skin().ability;
     abUses--; updateSkillBtn(); Sound.skill();
+    if (jaguar && jaguar.mode !== 'down') knockJaguar(); // 어떤 특수 기능이든 재규어를 쓰러뜨림
     const dx0 = CONFIG.droneX;
     floatText(dx0 + 30, drone.y - 46, `${ab.icon} ${ab.name}!`, '#6a1b9a', 24);
     switch (ab.type) {
@@ -873,6 +885,15 @@
         }
         return;
       }
+      const stg = CONFIG.stages[stageIdx];
+      if (stg.dash) {
+        if (!o.dashDone && !o.warnT && o.x < W - 80 && o.x > 380 && Math.random() < dt * 0.45) o.warnT = 0.35;
+        if (o.warnT > 0) { o.warnT -= dt; if (o.warnT <= 0) { o.warnT = 0; o.dashT = 1; o.dashDone = true; } }
+        if (o.dashT > 0) {
+          o.dashT -= dt; o.x -= 520 * dt;
+          if (Math.random() < 0.7) particles.push({ x: o.x + 26, y: o.y + rand(-12, 12), vx: 200, vy: 0, life: 0.25, max: 0.25, color: 'rgba(255,255,255,0.9)', size: rand(18, 34), grav: 0, kind: 'line' });
+        }
+      }
       if (o.zig) {
         o.y += o.vy * dt;
         if (o.y < laneY(5)) { o.y = laneY(5); o.vy = Math.abs(o.vy); }
@@ -916,6 +937,7 @@
       phaseT += dt;
       scroll += st.speed * 0.6 * dt;
       drone.y += (laneY(3) - drone.y) * Math.min(1, dt * 3);
+      if (jaguar) { poofJaguar(); jaguar = null; }
       objs.forEach((o) => { if (o.type === 'bird') o.flee = true; if (o.type === 'fireball') o.dead = true; moveObj(o, dt, st.speed); });
       objs = objs.filter((o) => !o.dead);
       if (Math.random() < dt * 8) burst(rand(200, 760), rand(120, 300), ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'], 18, 260);
@@ -956,6 +978,9 @@
     // 15단계: 코인 40개가 되면 운석!
     if (st.meteorAt && !meteor && coins >= st.meteorAt) startMeteor();
     updateMeteor(dt);
+    // 25단계: 코인 40개가 되면 재규어!
+    if (st.jaguarAt && !jaguar && !jaguarDone && coins >= st.jaguarAt) spawnJaguar();
+    if (jaguar && updateJaguar(sdt)) return;
 
     updateAbilities(dt);
 
@@ -1049,6 +1074,7 @@
   function drawBird(o) {
     if (o.ptero) { drawPtero(o); return; }
     if (o.fish) { drawFish(o); return; }
+    if (o.coconut) { drawCoconut(o); return; }
     const g = ctx, flap = Math.sin(o.phase * 14), space = stageIdx === SPACE_STAGE;
     const body = space ? '#eef1f4' : o.color;
     g.save(); g.translate(o.x, o.y);
@@ -1104,6 +1130,137 @@
       g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(-20, -13, 4, 2.2, -0.6, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#b0bec5'; g.fillRect(-2, -10, 4, 13);
     }
+    if (o.flee) drawDefeatOverlay(g, o);
+    g.restore();
+  }
+
+  // ===== 🐆 재규어 (25단계 정글) =====
+  function spawnJaguar() {
+    jaguar = { x: W + 100, y: laneY(2), mode: 'enter', t: 0, homeX: 760, cd: 1.4, rot: 0, alpha: 1, smoked: false };
+    floatText(W / 2, 130, '🐆 재규어가 나타났어요! 특수 기능 버튼으로 물리쳐요!', '#e65100', 30);
+    Sound.hit();
+    if (abUses <= 0) { abUses = 1; updateSkillBtn(); floatText(W / 2, 172, '✨ 특수 기능 1번 보너스!', '#6a1b9a', 26); }
+  }
+  // 재규어 움직임: 오른쪽에서 드론을 노려보다가 휙 덤벼들고 돌아가기를 반복. 돌아오면 true(게임 오버)
+  function updateJaguar(dt) {
+    const j = jaguar, dx0 = CONFIG.droneX;
+    j.t += dt;
+    switch (j.mode) {
+      case 'enter':
+        j.x -= 300 * dt; j.y += (drone.y - j.y) * Math.min(1, dt * 1.5);
+        if (j.x <= j.homeX) { j.x = j.homeX; j.mode = 'prowl'; j.t = 0; }
+        break;
+      case 'prowl':
+        j.y += (drone.y - j.y) * Math.min(1, dt * 1.6);
+        j.cd -= dt;
+        if (j.cd <= 0) { j.mode = 'pounce'; j.t = 0; j.fx = j.x; j.fy = j.y; j.tx = dx0 + 6; j.ty = drone.y; Sound.tone(220, 0.3, 'sawtooth', 0.08, 120); }
+        break;
+      case 'pounce': {
+        const k = Math.min(1, j.t / 0.65);
+        j.x = j.fx + (j.tx - j.fx) * k; j.y = j.fy + (j.ty - j.fy) * k - Math.sin(k * Math.PI) * 70;
+        if (k >= 1) { j.mode = 'back'; j.t = 0; j.fx = j.x; }
+        break;
+      }
+      case 'back': {
+        const k = Math.min(1, j.t / 0.9);
+        j.x = j.fx + (j.homeX - j.fx) * k;
+        if (k >= 1) { j.mode = 'prowl'; j.cd = rand(1.4, 2.4); }
+        break;
+      }
+      case 'down':
+        // 뒤로 넘어지고 → 하얀 연기 → 마법처럼 사라짐
+        j.rot = Math.min(1.7, j.t * 4); j.y += 30 * dt;
+        if (j.t > 0.5 && !j.smoked) { j.smoked = true; poofJaguar(); }
+        if (j.t > 0.5) j.alpha = Math.max(0, 1 - (j.t - 0.5) * 3);
+        if (j.t > 0.9) { jaguar = null; jaguarDone = true; floatText(W / 2, 140, '✨ 재규어가 사라졌어요!', '#6a1b9a', 30); }
+        return false;
+      default: break;
+    }
+    j.y = Math.max(CONFIG.playTop + 30, Math.min(CONFIG.playBottom - 28, j.y));
+    // 드론 공격
+    const nx = (j.x - dx0) / (26 + 42), ny = (j.y - drone.y) / (14 + 22);
+    if (nx * nx + ny * ny < 1) {
+      if (fx.shield > 0 || fx.dash > 0) { if (j.mode === 'pounce') { j.mode = 'back'; j.t = 0; j.fx = j.x; } return false; }
+      if (invuln > 0) return false;
+      hearts--;
+      burst(dx0, drone.y, ['#ffffff', '#ffd166', '#ff6b6b', '#f4b23e'], 22, 260);
+      if (hearts <= 0) { state = 'crashing'; phaseT = 0; drone.vy = -250; Sound.crash(); showButtons(false); return true; }
+      invuln = CONFIG.invulnTime; Sound.hit();
+      floatText(dx0, drone.y - 44, `재규어다! 💗 ${hearts}개 남았어요`, '#e53935', 26);
+      if (j.mode === 'pounce') { j.mode = 'back'; j.t = 0; j.fx = j.x; }
+    }
+    return false;
+  }
+  function knockJaguar() {
+    jaguar.mode = 'down'; jaguar.t = 0;
+    floatText(jaguar.x, jaguar.y - 50, '쿵! 😵', '#e65100', 30);
+    Sound.boom();
+  }
+  function poofJaguar() {
+    const j = jaguar;
+    for (let i = 0; i < 22; i++) {
+      const a = Math.random() * Math.PI * 2, sp = rand(40, 160);
+      particles.push({ x: j.x + rand(-30, 30), y: j.y + rand(-20, 20), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: 1, max: 1, color: pick(['#ffffff', '#f5f5f5', '#eeeeee']), size: rand(12, 22), grav: -30, grow: 20, kind: 'puff' });
+    }
+    for (let i = 0; i < 12; i++) particles.push({ x: j.x + rand(-40, 40), y: j.y + rand(-30, 30), vx: rand(-60, 60), vy: rand(-90, -20), life: 0.9, max: 0.9, color: pick(['#fff59d', '#ffffff', '#e1bee7']), size: rand(4, 7), grav: 0, kind: 'spark', rot: 0, vr: 4 });
+    Sound.special();
+  }
+  function drawJaguar(j) {
+    const g = ctx, run = j.mode === 'pounce' ? 1 : Math.sin(time * 10) * 0.3;
+    g.save(); g.translate(j.x, j.y); g.globalAlpha = j.alpha;
+    if (j.mode === 'down') { g.translate(0, 18); g.rotate(j.rot); g.translate(0, -18); }
+    else if (j.mode === 'pounce') g.rotate(-0.15);
+    const fur = '#f4b23e', dark = '#3e2723';
+    // 꼬리
+    g.strokeStyle = fur; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(38, -4); g.quadraticCurveTo(62, -10 + Math.sin(time * 6) * 8, 64, -30); g.stroke();
+    g.strokeStyle = dark; g.lineWidth = 7; g.beginPath(); g.moveTo(63, -24); g.lineTo(64, -30); g.stroke();
+    // 다리
+    g.strokeStyle = '#e0a033'; g.lineWidth = 9;
+    for (const [lx, s] of [[-24, 1], [-12, -1], [20, 1], [32, -1]]) {
+      const ext = j.mode === 'pounce' ? (lx < 0 ? -16 : 16) : s * run * 8;
+      g.beginPath(); g.moveTo(lx, 8); g.lineTo(lx + ext, 26); g.stroke();
+    }
+    g.lineCap = 'butt';
+    // 몸통 + 무늬
+    g.fillStyle = fur; g.beginPath(); g.ellipse(4, 0, 42, 18, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff3d6'; g.beginPath(); g.ellipse(0, 9, 30, 7, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = dark; g.lineWidth = 2.2;
+    for (const [x, y] of [[-14, -8], [0, -10], [14, -7], [28, -4], [-4, 2], [10, 1], [22, 4], [-20, 0]]) { g.beginPath(); g.arc(x, y, 3.5, 0.3, Math.PI * 1.7); g.stroke(); }
+    // 머리
+    g.fillStyle = fur; g.beginPath(); g.arc(-40, -8, 17, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(-50, -20); g.lineTo(-48, -32); g.lineTo(-40, -23); g.fill(); g.beginPath(); g.moveTo(-34, -22); g.lineTo(-28, -32); g.lineTo(-26, -19); g.fill();
+    g.fillStyle = '#fff3d6'; g.beginPath(); g.ellipse(-48, -2, 9, 7, 0, 0, Math.PI * 2); g.fill();
+    if (j.mode === 'down') {
+      g.strokeStyle = dark; g.lineWidth = 2; for (const ex of [-48, -38]) { g.beginPath(); g.moveTo(ex - 3, -14); g.lineTo(ex + 3, -8); g.moveTo(ex + 3, -14); g.lineTo(ex - 3, -8); g.stroke(); }
+    } else {
+      g.fillStyle = '#c6ff00'; g.beginPath(); g.ellipse(-48, -11, 4, 3.4, 0, 0, Math.PI * 2); g.ellipse(-37, -11, 4, 3.4, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#111'; g.fillRect(-49, -14, 2, 6); g.fillRect(-38, -14, 2, 6);
+      g.strokeStyle = dark; g.lineWidth = 2; g.beginPath(); g.moveTo(-54, -17); g.lineTo(-44, -15); g.moveTo(-31, -17); g.lineTo(-40, -15); g.stroke();
+    }
+    g.fillStyle = '#5d4037'; g.beginPath(); g.moveTo(-55, -4); g.lineTo(-49, -4); g.lineTo(-52, -1); g.fill();
+    if (j.mode === 'pounce') { g.fillStyle = '#b71c1c'; g.beginPath(); g.arc(-52, 3, 4, 0, Math.PI); g.fill(); g.fillStyle = '#fff'; g.fillRect(-55, 3, 2, 3); g.fillRect(-50, 3, 2, 3); }
+    g.strokeStyle = 'rgba(62,39,35,0.7)'; g.lineWidth = 1; for (const dy of [-3, 0]) { g.beginPath(); g.moveTo(-50, dy); g.lineTo(-64, dy - 2); g.stroke(); }
+    g.restore();
+  }
+  // 21~25단계: 돌진 직전 '!' 표시와 속도선
+  function drawDashFx(o) {
+    if (o.flee) return;
+    if (o.warnT > 0) {
+      ctx.save(); ctx.font = `26px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#e53935'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.strokeText('!', o.x, o.y - 30); ctx.fillText('!', o.x, o.y - 30); ctx.restore();
+    }
+  }
+  // 🥥 코코넛 (23단계 하와이)
+  function drawCoconut(o) {
+    const g = ctx;
+    g.save(); g.translate(o.x, o.y);
+    if (o.flee) fleeTransform(g, o); else g.rotate(-o.phase * 6);
+    g.fillStyle = '#6d4c41'; g.beginPath(); g.arc(0, 0, 17, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#4e342e'; g.lineWidth = 1.5;
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); g.lineTo(Math.cos(a + 0.3) * 16, Math.sin(a + 0.3) * 16); g.stroke(); }
+    g.fillStyle = '#3e2723'; for (const [x, y] of [[-5, -4], [5, -4], [0, 5]]) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.ellipse(-6, -9, 6, 3, -0.6, 0, Math.PI * 2); g.fill();
     if (o.flee) drawDefeatOverlay(g, o);
     g.restore();
   }
@@ -1741,7 +1898,8 @@
       else if (o.type === 'gift') drawGift(o);
       else if (o.type === 'star') drawStar(o);
     }
-    for (const o of objs) if (o.type === 'bird') drawBird(o);
+    for (const o of objs) if (o.type === 'bird') { drawBird(o); drawDashFx(o); }
+    if (jaguar) drawJaguar(jaguar);
     for (const o of objs) if (o.type === 'fireball') drawFireball(o);
 
     if (meteor && !meteor.done) {

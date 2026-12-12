@@ -13,6 +13,8 @@
 - 브라우저 창이 숨겨져 있으면 requestAnimationFrame이 멈추므로, 테스트할 때는 페이지에서
   `window.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16)` 로 바꿔서 확인한다.
 - 사용자와의 대화는 한국어로 한다.
+- 맥에서는 시놀로지 폴더 안에서 미리보기 서버를 직접 띄우지 못한다(권한 오류). 게임 파일을 임시 폴더에 복사한 뒤
+  `drone-game-mac` 설정(python3, 8766)으로 띄운다. 설정의 폴더 경로는 그때 쓰는 임시 폴더로 바꾼다.
 
 ## 배포 (GitHub Pages)
 - 게임 주소: https://jjkim724.github.io/drone-coin-adventure/ (저장소 jjkim724/drone-coin-adventure, main 브랜치)
@@ -38,3 +40,5 @@
   아직 커밋 안 된 다른 사람의 변경이 없는지 본다. 이상하면 고치기 전에 사용자에게 알리고 멈춘다.
 - 이 폴더에 사용자가 넣은 개인 파일(사진, 설계 그림 등)은 커밋하지 않는다. 게임 파일과 문서만 커밋한다.
 - gh가 PATH에 없으면 `C:\Program Files\GitHub CLI\gh.exe`로 실행한다.
+- 줄바꿈: 저장소는 LF, 작업 파일은 CRLF. `.git/config`에 `core.autocrlf=true`, `core.precomposeunicode=true`(맥 한글 파일 이름)를
+  넣어 두었다(맥·Windows 공용). 이 설정이 빠지면 맥에서 모든 파일이 바뀐 것처럼 보인다.

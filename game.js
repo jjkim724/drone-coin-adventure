@@ -25,6 +25,9 @@
     // 특정 기기만 전체 열기: 게임 주소 뒤에 ?unlock=<아래 코드> 를 붙여 한 번 열면
     // 그 기기(그 브라우저)에서만 단계·드론이 모두 열림. ?lock 을 붙여 열면 다시 잠금.
     deviceUnlockCode: 'dca-open-7319',
+    // 새가 갑자기 쌩! 빨라지는 돌진: 이 단계들에서만, 한 판에 dashPerGame[0]~[1]번 (코인 진행에 맞춰 고르게 나옴)
+    dashStages: [21, 36],
+    dashPerGame: [3, 7],
     stages: [
       // target: 클리어 코인, speed: 흐르는 속도, interval: 새 무리 간격(초)
       // edge: 새 한 마리가 1층/5층에 나올 확률, box: 랜덤박스 확률
@@ -51,12 +54,12 @@
       { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
       { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, sea: true },
       { target: 65, speed: 315, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
-      // 21~25단계: 클리어 코인 65개, 가끔 새가 1초 동안 갑자기 빨라짐(dash). 23단계는 코코넛, 25단계는 재규어
-      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true },
-      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true },
-      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true, coconut: 0.4 },
-      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true },
-      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, dash: true, jaguarAt: 40 },
+      // 21~25단계: 클리어 코인 65개, 가끔 새가 1초 동안 갑자기 빨라짐(아래 dashStages). 23단계는 코코넛, 25단계는 재규어
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, coconut: 0.4 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, jaguarAt: 40 },
     ],
     maxGiftsPerRun: 2,    // 한 판에 선물박스가 나오는 최대 횟수
     maxStarsPerRun: 1,    // 한 판에 별이 나오는 최대 횟수 (가끔만!)
@@ -183,9 +186,22 @@
   let abUses = CONFIG.abilityUses, fx;
   let meteor = null, rage = false, shakeT = 0, flash = 0;
   let jaguar = null, jaguarDone = false;   // 25단계 정글의 재규어
+  let dashPlan = [], dashPending = 0;      // 21~36단계: 새가 돌진하는 코인 수 목록, 지금 기다리는 돌진 수
 
   function resetFx() {
     fx = { shield: 0, shieldLook: '', magnet: 0, slow: 0, double: 0, dash: 0, warp: 0, rainbow: 0, cone: null, swipe: null, ring: null, beam: null, booms: [] };
+  }
+  function isDashStage() {
+    const [a, b] = CONFIG.dashStages, n = stageIdx + 1;
+    return n >= a && n <= b;
+  }
+  // 한 판에 3~7번: 클리어 코인 구간을 똑같이 나눠 구간마다 한 번씩 돌진할 코인 수를 정함
+  function makeDashPlan() {
+    if (!isDashStage()) return [];
+    const n = randInt(CONFIG.dashPerGame[0], CONFIG.dashPerGame[1]);
+    const lo = 3, hi = CONFIG.stages[stageIdx].target - 5, w = (hi - lo) / n, plan = [];
+    for (let k = 0; k < n; k++) plan.push(Math.round(lo + w * k + Math.random() * w * 0.8));
+    return plan;
   }
   function resetStage(i) {
     stageIdx = i;
@@ -197,6 +213,7 @@
     abUses = CONFIG.abilityUses; resetFx();
     meteor = null; rage = false; shakeT = 0; flash = 0;
     jaguar = null; jaguarDone = false;
+    dashPlan = makeDashPlan(); dashPending = 0;
     gotSkins = [];
     updateSkillBtn();
   }
@@ -885,9 +902,8 @@
         }
         return;
       }
-      const stg = CONFIG.stages[stageIdx];
-      if (stg.dash) {
-        if (!o.dashDone && !o.warnT && o.x < W - 80 && o.x > 380 && Math.random() < dt * 0.45) o.warnT = 0.35;
+      if (dashPending > 0 || o.warnT > 0 || o.dashT > 0) {
+        if (dashPending > 0 && !o.dashDone && !o.warnT && o.x < W - 80 && o.x > 380) { dashPending--; o.warnT = 0.35; }
         if (o.warnT > 0) { o.warnT -= dt; if (o.warnT <= 0) { o.warnT = 0; o.dashT = 1; o.dashDone = true; } }
         if (o.dashT > 0) {
           o.dashT -= dt; o.x -= 520 * dt;
@@ -975,6 +991,8 @@
       nextBirds = !nextBirds;
     }
 
+    // 21~36단계: 정해 둔 코인 수가 되면 새 한 마리가 돌진
+    while (dashPlan.length && coins >= dashPlan[0]) { dashPlan.shift(); dashPending++; }
     // 15단계: 코인 40개가 되면 운석!
     if (st.meteorAt && !meteor && coins >= st.meteorAt) startMeteor();
     updateMeteor(dt);

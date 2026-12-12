@@ -1140,6 +1140,7 @@
     if (o.fish) { drawFish(o); return; }
     if (o.coconut) { drawCoconut(o); return; }
     const g = ctx, flap = Math.sin(o.phase * 14), space = stageIdx === SPACE_STAGE;
+    const xmas = !!CONFIG.stages[stageIdx].santa;   // 32단계 크리스마스 이브: 산타 모자 + 목도리
     const body = space ? '#eef1f4' : o.color;
     g.save(); g.translate(o.x, o.y);
     if (o.flee) fleeTransform(g, o);
@@ -1172,6 +1173,7 @@
     g.beginPath(); g.ellipse(6, -6, 7, 14, 0.5, 0, Math.PI * 2); g.fill();
     if (space) { g.fillStyle = o.color; g.beginPath(); g.ellipse(9, -17, 4, 4, 0.5, 0, Math.PI * 2); g.fill(); }
     g.restore();
+    if (xmas) drawXmasScarf(g, o);
     // 머리 (우주에서는 새 색깔 머리가 헬멧 안에)
     if (space) { g.fillStyle = o.color; g.beginPath(); g.arc(-10, -4, 9, 0, Math.PI * 2); g.fill(); }
     // 부리
@@ -1187,6 +1189,7 @@
       g.strokeStyle = '#222'; g.lineWidth = 2.5; g.lineCap = 'round';
       g.beginPath(); g.moveTo(-16, -13); g.lineTo(-4, -9); g.stroke();
     }
+    if (xmas) drawSantaHat(g, o);
     // 우주 헬멧: 머리만 감싸는 작은 유리 헬멧
     if (space) {
       g.fillStyle = 'rgba(180,230,255,0.22)'; g.strokeStyle = 'rgba(220,245,255,0.95)'; g.lineWidth = 2;
@@ -1291,6 +1294,34 @@
     for (let k = 0; k < 6; k++) { g.fillStyle = (Math.floor(time * 6) + k) % 2 ? '#ffeb3b' : '#ff4081'; g.beginPath(); g.arc(-40 + k * 16, 6, 3.5, 0, Math.PI * 2); g.fill(); }
     if (a.aim && !a.fire) { g.fillStyle = 'rgba(255,23,68,0.8)'; g.beginPath(); g.arc(0, 22, 6 + Math.sin(time * 30) * 2, 0, Math.PI * 2); g.fill(); }
     g.restore();
+  }
+
+  // 32단계 새 옷: 빨강·하양 줄무늬 목도리 (끝자락이 뒤로 펄럭여요)
+  function drawXmasScarf(g, o) {
+    const wave = Math.sin(o.phase * 12);
+    // 뒤로 날리는 끝자락 두 개
+    for (const [dy, len, k] of [[6, 22, 0], [11, 17, 1.3]]) {
+      g.save(); g.translate(0, dy); g.rotate(0.15 + Math.sin(o.phase * 12 + k) * 0.2);
+      g.fillStyle = '#d32f2f'; rr(g, 0, -3, len, 6, 3); g.fill();
+      g.fillStyle = '#ffffff'; for (let x = 5; x < len - 2; x += 8) g.fillRect(x, -3, 3, 6);
+      g.fillStyle = '#ffffff'; for (let k2 = 0; k2 < 3; k2++) g.fillRect(len - 1, -3 + k2 * 2.2, 3, 1.2);
+      g.restore();
+    }
+    // 목에 두른 부분
+    g.save(); g.translate(-1, 7); g.rotate(0.35 + wave * 0.02);
+    g.fillStyle = '#d32f2f'; rr(g, -4.5, -8, 9, 17, 4); g.fill();
+    g.fillStyle = '#ffffff'; for (let y = -5; y < 8; y += 6) g.fillRect(-4.5, y, 9, 2.4);
+    g.restore();
+  }
+  // 32단계 새 옷: 산타 모자 (방울이 날갯짓에 맞춰 흔들려요)
+  function drawSantaHat(g, o) {
+    const bob = Math.sin(o.phase * 14) * 2.5;
+    g.fillStyle = '#e53935';
+    g.beginPath(); g.moveTo(-21, -15); g.quadraticCurveTo(-12, -34, 4, -32 + bob); g.lineTo(13, -24 + bob);
+    g.quadraticCurveTo(2, -26, -1, -15); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.moveTo(-8, -16); g.quadraticCurveTo(0, -26, 13, -24 + bob); g.quadraticCurveTo(2, -26, -1, -15); g.fill();
+    g.fillStyle = '#ffffff'; rr(g, -23, -19, 25, 7, 3.5); g.fill();
+    g.beginPath(); g.arc(14, -24 + bob, 4.5, 0, Math.PI * 2); g.fill();
   }
 
   // ===== 🎅 산타 (32단계 크리스마스 이브) =====

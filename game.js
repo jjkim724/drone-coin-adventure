@@ -33,6 +33,7 @@
       // edge: 새 한 마리가 1층/5층에 나올 확률, box: 랜덤박스 확률
       // move: [아래층, 위층] 새가 위아래로 움직이는 범위, zigzag: 새가 대각선으로 날 확률
       // gift: 선물박스 확률, star: 별 확률, dino: 익룡 단계, meteorAt: 운석이 떨어지는 코인 수
+      // alienAt: 외계인이 나타나는 코인 수, santa: 산타가 선물을 던지는 단계, tour: 세계 여행(도시↔바다)
       { target: 20, speed: 210, interval: 1.6,  birdsMin: 1, birdsMax: 2, edge: 0.00, box: 0.00 },
       { target: 25, speed: 230, interval: 1.5,  birdsMin: 1, birdsMax: 2, edge: 0.15, box: 0.00 },
       { target: 30, speed: 250, interval: 1.4,  birdsMin: 1, birdsMax: 3, edge: 0.25, box: 0.22 },
@@ -60,6 +61,21 @@
       { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, coconut: 0.4 },
       { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
       { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, jaguarAt: 40 },
+      // 26~36단계: 21~25단계 규칙 그대로(클리어 코인 65개, 돌진 새). 30단계는 외계인, 32단계는 산타, 36단계는 세계 여행
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, alienAt: 50 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05, santa: true },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05 },
+      // 36단계 세계 여행: legs = 들르는 도시(BG.scene 이름), at = 다음 도시로 떠나는 코인 수, seaTime = 바다를 건너는 시간(초)
+      { target: 65, speed: 320, interval: 1.25, birdsMin: 2, birdsMax: 3, move: [1, 5], zigzag: 0.55, box: 0.27, gift: 0.09, star: 0.05,
+        tour: { legs: ['seoul', 'boston', 'la', 'madrid', 'tokyo', 'manhattan'], at: [7, 15, 30, 45, 60], seaTime: 6,
+          names: ['서울', '보스턴', 'LA', '마드리드', '도쿄', '뉴욕 맨해튼'], to: ['서울로', '보스턴으로', 'LA로', '마드리드로', '도쿄로', '뉴욕 맨해튼으로'] } },
     ],
     maxGiftsPerRun: 2,    // 한 판에 선물박스가 나오는 최대 횟수
     maxStarsPerRun: 1,    // 한 판에 별이 나오는 최대 횟수 (가끔만!)
@@ -186,6 +202,9 @@
   let abUses = CONFIG.abilityUses, fx;
   let meteor = null, rage = false, shakeT = 0, flash = 0;
   let jaguar = null, jaguarDone = false;   // 25단계 정글의 재규어
+  let alien = null, alienDone = false;     // 30단계 뉴욕 맨해튼의 외계인
+  let santa = null, santaT = 0;            // 32단계 크리스마스 이브의 산타 (santaT = 다음 산타까지 남은 시간)
+  let tourLeg = 0, tourSea = 0;            // 36단계 세계 여행: 지금 도시 순서, 바다를 건너는 남은 시간
   let dashPlan = [], dashPending = 0;      // 21~36단계: 새가 돌진하는 코인 수 목록, 지금 기다리는 돌진 수
 
   function resetFx() {
@@ -213,6 +232,7 @@
     abUses = CONFIG.abilityUses; resetFx();
     meteor = null; rage = false; shakeT = 0; flash = 0;
     jaguar = null; jaguarDone = false;
+    alien = null; alienDone = false; santa = null; santaT = 5; tourLeg = 0; tourSea = 0;
     dashPlan = makeDashPlan(); dashPending = 0;
     gotSkins = [];
     updateSkillBtn();
@@ -482,7 +502,13 @@
     19: '🦒 20단계는 <b>사파리</b>!',
     20: '⚡ 21단계부터는 가끔 새가 <b>갑자기 쌩!</b> 빨라져요. 머리 위에 <b>!</b>가 뜨면 조심!',
     22: '🥥 23단계 하와이에서는 새와 함께 <b>코코넛</b>도 날아와요!',
-    24: '🐆 마지막 25단계는 <b>정글</b>! 코인 40개를 모으면 <b>재규어</b>가 나타나요. 특수 기능으로 물리쳐요!',
+    24: '🐆 25단계는 <b>정글</b>! 코인 40개를 모으면 <b>재규어</b>가 나타나요. 특수 기능으로 물리쳐요!',
+    25: '🌊 26단계 <b>부산</b>부터 새로운 여행이 시작돼요!',
+    29: '👽 30단계 <b>뉴욕 맨해튼</b>! 코인 50개를 모으면 하늘에서 <b>외계인</b>이 레이저를 쏴요. 빨간 점선을 피하고, 특수 기능을 쓰면 외계인이 돌아가요!',
+    30: '🧊 31단계는 꽁꽁 <b>빙하기</b>! 매머드를 만나요.',
+    31: '🎅 32단계 <b>크리스마스 이브</b>! 썰매 탄 산타가 가끔 <b>선물</b>을 던져 줘요. 잡으면 코인 보너스!',
+    34: '🎢 35단계는 신나는 <b>놀이동산</b>!',
+    35: '🌍 마지막 36단계는 <b>세계 여행</b>! 서울 → 보스턴 → LA → 마드리드 → 도쿄 → 뉴욕 맨해튼. 바다를 건널 때는 새도 코인도 없어요!',
   };
 
   function stageCleared() {
@@ -490,7 +516,7 @@
     if (stageIdx === LAST) {
       showPanel(`
         <h1>🏆 GAME CLEAR! 🏆</h1>
-        <p class="big">${CONFIG.stages.length}단계를 모두 깼어요! 서울에서 ${BG.stages[LAST].name}까지 날아간 최고의 드론 조종사예요! 🎉</p>
+        <p class="big">${CONFIG.stages.length}단계를 모두 깼어요! 서울에서 시작해 온 세계를 날아다닌 최고의 드론 조종사예요! 🎉</p>
         <p>${BG.stages.map((x) => x.name).join(' → ')}</p>
         ${gotHtml()}
         <p>모은 드론: <b>${DRONES.skins.filter(canUse).length} / ${DRONES.skins.length}</b> · 다시 하면서 드론을 모두 모아 봐요!</p>
@@ -676,6 +702,7 @@
     const ab = skin().ability;
     abUses--; updateSkillBtn(); Sound.skill();
     if (jaguar && jaguar.mode !== 'down') knockJaguar(); // 어떤 특수 기능이든 재규어를 쓰러뜨림
+    if (alien && alien.mode !== 'leave') sendAlienHome(); // 외계인은 특수 기능을 쓰면 돌아가요
     const dx0 = CONFIG.droneX;
     floatText(dx0 + 30, drone.y - 46, `${ab.icon} ${ab.name}!`, '#6a1b9a', 24);
     switch (ab.type) {
@@ -915,6 +942,9 @@
         if (o.y < laneY(5)) { o.y = laneY(5); o.vy = Math.abs(o.vy); }
         if (o.y > laneY(1)) { o.y = laneY(1); o.vy = -Math.abs(o.vy); }
       } else o.y = o.move ? o.mid + Math.sin(o.phase * o.w) * o.amp : o.base + Math.sin(o.phase * 3) * 6;
+    } else if (o.type === 'present') {
+      if (o.fall) { o.vy += 500 * dt; o.y += o.vy * dt; if (o.y >= o.base) { o.y = o.base; o.fall = false; o.phase = 0; } }
+      else o.y = o.base + Math.sin(o.phase * 2.5) * 4;
     } else if (o.type === 'box' || o.type === 'gift') o.y = o.base + Math.sin(o.phase * 2.5) * 4;
     else if (o.type === 'star') o.y = o.base + Math.sin(o.phase * 3) * 14;
     else if (o.type === 'coin') o.y = o.base;
@@ -954,6 +984,9 @@
       scroll += st.speed * 0.6 * dt;
       drone.y += (laneY(3) - drone.y) * Math.min(1, dt * 3);
       if (jaguar) { poofJaguar(); jaguar = null; }
+      if (alien && alien.mode !== 'leave') sendAlienHome();
+      if (alien) updateAlien(dt);
+      if (santa) { santa.x -= 250 * dt; if (santa.x < -260) santa = null; }
       objs.forEach((o) => { if (o.type === 'bird') o.flee = true; if (o.type === 'fireball') o.dead = true; moveObj(o, dt, st.speed); });
       objs = objs.filter((o) => !o.dead);
       if (Math.random() < dt * 8) burst(rand(200, 760), rand(120, 300), ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'], 18, 260);
@@ -984,7 +1017,10 @@
     camping = campT >= CONFIG.campTime;
 
     // 생성
+    // 36단계 세계 여행: 바다를 건너는 동안에는 새도 코인도 안 나와요
+    if (st.tour) updateTour(sdt);
     spawnT -= sdt;
+    if (spawnT <= 0 && tourSea > 0) spawnT = 0.5;
     if (spawnT <= 0) {
       spawnT += st.interval / 2;
       if (nextBirds) spawnBirds(); else spawnCoins();
@@ -999,6 +1035,11 @@
     // 25단계: 코인 40개가 되면 재규어!
     if (st.jaguarAt && !jaguar && !jaguarDone && coins >= st.jaguarAt) spawnJaguar();
     if (jaguar && updateJaguar(sdt)) return;
+    // 30단계: 코인 50개가 되면 외계인!
+    if (st.alienAt && !alien && !alienDone && coins >= st.alienAt) spawnAlien();
+    if (alien && updateAlien(sdt)) return;
+    // 32단계: 산타가 가끔 선물을 던져 줘요
+    if (st.santa) updateSanta(sdt, st.speed);
 
     updateAbilities(dt);
 
@@ -1044,6 +1085,11 @@
             addCoins(n); Sound.box(n);
             burst(o.x, o.y, ['#b388ff', '#ffd700', '#ffffff', '#ff80ab'], 20, 240);
             floatText(o.x, o.y - 26, n === 0 ? '꽝! 0개 😅' : `🎁 +${fx.double > 0 ? n * 2 : n}개!`, n === 0 ? '#7e57c2' : '#ff6d00', 36);
+          } else if (o.type === 'present') {
+            const n = randInt(2, 4);
+            addCoins(n); Sound.box(n);
+            burst(o.x, o.y, ['#2e7d32', '#ffd600', '#ffffff', '#e53935'], 20, 240);
+            floatText(o.x, o.y - 26, `🎅 산타 선물! +${fx.double > 0 ? n * 2 : n}개`, '#c62828', 32);
           } else {
             grantSkin(o.type, o);
           }
@@ -1150,6 +1196,180 @@
     }
     if (o.flee) drawDefeatOverlay(g, o);
     g.restore();
+  }
+
+  // ===== 👽 외계인 (30단계 뉴욕 맨해튼) =====
+  // 하늘에 UFO가 떠서 드론을 조준(빨간 점선) → 레이저 발사. 특수 기능을 쓰면 우주로 돌아가요.
+  function spawnAlien() {
+    alien = { x: W - 200, y: -90, mode: 'enter', t: 0, cd: 1.6, aim: null, fire: 0, drift: Math.random() * 6, alpha: 1 };
+    floatText(W / 2, 130, '👽 외계인이 나타났어요! 레이저를 피하고 특수 기능으로 쫓아내요!', '#2e7d32', 28);
+    Sound.hit();
+    if (abUses <= 0) { abUses = 1; updateSkillBtn(); floatText(W / 2, 172, '✨ 특수 기능 1번 보너스!', '#6a1b9a', 26); }
+  }
+  function sendAlienHome() {
+    alien.mode = 'leave'; alien.t = 0; alien.aim = null; alien.fire = 0;
+    floatText(alien.x, alien.y + 50, '앗! 들켰다~ 👽💨', '#2e7d32', 28);
+    Sound.special();
+  }
+  // 점과 선분 사이의 거리
+  function segDist(px, py, x1, y1, x2, y2) {
+    const vx = x2 - x1, vy = y2 - y1, L = vx * vx + vy * vy || 1;
+    const k = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / L));
+    return Math.hypot(px - (x1 + vx * k), py - (y1 + vy * k));
+  }
+  // 외계인 움직임. 드론 하트가 0이 되면 true
+  function updateAlien(dt) {
+    const a = alien, dx0 = CONFIG.droneX;
+    a.t += dt;
+    if (a.mode === 'enter') {
+      a.y += (104 - a.y) * Math.min(1, dt * 2.5);
+      if (a.t > 1.2) { a.mode = 'attack'; a.t = 0; }
+      return false;
+    }
+    if (a.mode === 'leave') {
+      a.y -= 420 * dt; a.x += 160 * dt;
+      if (Math.random() < dt * 30) particles.push({ x: a.x + rand(-20, 20), y: a.y + 24, vx: rand(-20, 20), vy: 60, life: 0.5, max: 0.5, color: pick(['#b9f6ca', '#ffffff']), size: rand(3, 6), grav: 0 });
+      if (a.y < -120) { alien = null; alienDone = true; floatText(W / 2, 140, '✨ 외계인이 우주로 돌아갔어요!', '#2e7d32', 30); }
+      return false;
+    }
+    // attack: 좌우로 둥실둥실 떠다니며 조준 → 발사
+    a.drift += dt;
+    a.x = 700 + Math.sin(a.drift * 0.7) * 140; a.y = 104 + Math.sin(a.drift * 2) * 8;
+    if (a.fire > 0) {
+      a.fire -= dt;
+      const hit = segDist(dx0, drone.y, a.x, a.y + 22, a.aim.x, a.aim.y) < 26;
+      if (a.fire <= 0) a.aim = null;
+      if (hit && invuln <= 0 && !(fx.shield > 0 || fx.dash > 0)) {
+        hearts--;
+        burst(dx0, drone.y, ['#ffffff', '#b9f6ca', '#ff5252', '#69f0ae'], 22, 260);
+        if (hearts <= 0) { state = 'crashing'; phaseT = 0; drone.vy = -250; Sound.crash(); showButtons(false); return true; }
+        invuln = CONFIG.invulnTime; Sound.hit();
+        floatText(dx0, drone.y - 44, `레이저다! 💗 ${hearts}개 남았어요`, '#e53935', 26);
+      }
+    } else if (a.aim) {
+      a.aim.t -= dt;
+      if (a.aim.t <= 0) { a.fire = 0.3; Sound.tone(880, 0.25, 'square', 0.06, 220); }
+    } else {
+      a.cd -= dt;
+      if (a.cd <= 0) {
+        // 드론이 있는 곳을 조준 (0.75초 뒤 발사 — 그 사이에 피해요)
+        const tx = dx0, ty = drone.y, ang = Math.atan2(ty - (a.y + 22), tx - a.x);
+        a.aim = { x: a.x + Math.cos(ang) * 1200, y: a.y + 22 + Math.sin(ang) * 1200, t: 0.75 };
+        a.cd = rand(1.3, 2.0);
+      }
+    }
+    return false;
+  }
+  function drawAlien(a) {
+    const g = ctx;
+    // 조준선 / 레이저
+    if (a.aim) {
+      g.save();
+      if (a.fire > 0) {
+        g.strokeStyle = 'rgba(255,23,68,0.35)'; g.lineWidth = 26; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(a.x, a.y + 22); g.lineTo(a.aim.x, a.aim.y); g.stroke();
+        g.strokeStyle = '#ff1744'; g.lineWidth = 10; g.stroke();
+        g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+      } else {
+        g.strokeStyle = `rgba(255,23,68,${0.5 + 0.4 * Math.sin(time * 30)})`; g.lineWidth = 2; g.setLineDash([10, 8]);
+        g.beginPath(); g.moveTo(a.x, a.y + 22); g.lineTo(a.aim.x, a.aim.y); g.stroke(); g.setLineDash([]);
+      }
+      g.restore();
+    }
+    g.save(); g.translate(a.x, a.y);
+    // 유리 돔 + 외계인
+    g.fillStyle = 'rgba(178,235,242,0.55)'; g.beginPath(); g.arc(0, -6, 24, Math.PI, 0); g.fill();
+    g.fillStyle = '#76ff03'; g.beginPath(); g.ellipse(0, -12, 11, 13, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#76ff03'; g.lineWidth = 2; g.beginPath(); g.moveTo(-5, -23); g.lineTo(-9, -32); g.moveTo(5, -23); g.lineTo(9, -32); g.stroke();
+    g.fillStyle = '#76ff03'; g.beginPath(); g.arc(-9, -33, 3, 0, Math.PI * 2); g.arc(9, -33, 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.ellipse(-4.5, -14, 3.5, 5, -0.3, 0, Math.PI * 2); g.ellipse(4.5, -14, 3.5, 5, 0.3, 0, Math.PI * 2); g.fill();
+    if (a.mode === 'leave') { g.strokeStyle = '#1b5e20'; g.lineWidth = 2; g.beginPath(); g.arc(0, -5, 4, 0, Math.PI); g.stroke(); }
+    // 접시
+    const gr = g.createLinearGradient(0, -8, 0, 16); gr.addColorStop(0, '#cfd8dc'); gr.addColorStop(1, '#607d8b');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 4, 56, 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#455a64'; g.beginPath(); g.ellipse(0, 12, 26, 7, 0, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 6; k++) { g.fillStyle = (Math.floor(time * 6) + k) % 2 ? '#ffeb3b' : '#ff4081'; g.beginPath(); g.arc(-40 + k * 16, 6, 3.5, 0, Math.PI * 2); g.fill(); }
+    if (a.aim && !a.fire) { g.fillStyle = 'rgba(255,23,68,0.8)'; g.beginPath(); g.arc(0, 22, 6 + Math.sin(time * 30) * 2, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+
+  // ===== 🎅 산타 (32단계 크리스마스 이브) =====
+  // 썰매를 탄 산타가 가끔 하늘을 지나가며 선물을 던져 줘요. 잡으면 코인 2~4개.
+  function updateSanta(dt, speed) {
+    if (!santa) {
+      santaT -= dt;
+      if (santaT <= 0) { santa = { x: W + 160, y: 104, dropX: rand(520, 820), dropped: false }; santaT = rand(10, 14); Sound.tone(1320, 0.4, 'triangle', 0.05, 1760); }
+      return;
+    }
+    santa.x -= 250 * dt; santa.y = 104 + Math.sin(time * 3) * 6;
+    if (!santa.dropped && santa.x < santa.dropX) {
+      santa.dropped = true;
+      const lane = randInt(2, 4);
+      objs.push({ type: 'present', x: santa.x + 40, y: santa.y + 20, vy: -60, base: laneY(lane), lane, fall: true, phase: 0 });
+      floatText(santa.x, santa.y + 40, '메리 크리스마스! 🎁', '#c62828', 24);
+    }
+    if (santa.x < -260) santa = null;
+  }
+  function drawSanta(s) {
+    const g = ctx;
+    g.save(); g.translate(s.x, s.y);
+    // 루돌프 두 마리 (앞쪽 = 왼쪽)
+    for (const [ox, nose] of [[-150, true], [-100, false]]) {
+      const leg = Math.sin(time * 14 + ox) * 5;
+      g.fillStyle = '#8d5a3b'; g.beginPath(); g.ellipse(ox, 8, 20, 9, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#8d5a3b'; g.lineWidth = 4; g.beginPath(); g.moveTo(ox - 12, 14); g.lineTo(ox - 16 + leg, 26); g.moveTo(ox + 12, 14); g.lineTo(ox + 16 - leg, 26); g.stroke();
+      g.fillStyle = '#8d5a3b'; g.beginPath(); g.arc(ox - 20, -4, 8, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#6d4c41'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ox - 18, -11); g.lineTo(ox - 14, -22); g.lineTo(ox - 9, -24); g.moveTo(ox - 15, -18); g.lineTo(ox - 20, -24); g.stroke();
+      g.fillStyle = nose ? '#ff1744' : '#3e2723'; g.beginPath(); g.arc(ox - 28, -3, nose ? 4 : 2.5, 0, Math.PI * 2); g.fill();
+      if (nose) { g.fillStyle = 'rgba(255,23,68,0.3)'; g.beginPath(); g.arc(ox - 28, -3, 9, 0, Math.PI * 2); g.fill(); }
+    }
+    g.strokeStyle = '#ffd54f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-130, 8); g.lineTo(-36, 12); g.stroke();
+    // 썰매
+    g.fillStyle = '#c62828'; g.beginPath(); g.moveTo(-36, 0); g.lineTo(40, 0); g.quadraticCurveTo(46, 24, 30, 24); g.lineTo(-30, 24); g.quadraticCurveTo(-42, 12, -36, 0); g.fill();
+    g.strokeStyle = '#ffd54f'; g.lineWidth = 3; g.beginPath(); g.moveTo(-44, 32); g.lineTo(36, 32); g.quadraticCurveTo(46, 32, 44, 24); g.stroke();
+    // 선물 자루
+    g.fillStyle = '#795548'; g.beginPath(); g.ellipse(22, -8, 16, 14, 0, 0, Math.PI * 2); g.fill();
+    // 산타
+    g.fillStyle = '#e53935'; g.beginPath(); g.ellipse(-8, -6, 14, 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffccbc'; g.beginPath(); g.arc(-10, -24, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fafafa'; g.beginPath(); g.ellipse(-12, -17, 8, 7, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e53935'; g.beginPath(); g.moveTo(-20, -28); g.lineTo(-2, -28); g.lineTo(6, -40); g.fill();
+    g.fillStyle = '#fafafa'; g.fillRect(-21, -31, 20, 5); g.beginPath(); g.arc(7, -40, 3.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(-14, -26, 1.6, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function drawPresent(o) {
+    const g = ctx;
+    g.save(); g.translate(o.x, o.y); g.rotate(o.fall ? o.phase * 4 : Math.sin(o.phase * 3) * 0.12);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(0, 0, 30, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2e7d32'; rr(g, -16, -12, 32, 28, 5); g.fill();
+    g.fillStyle = '#ffd600'; g.fillRect(-3, -12, 6, 28); g.fillRect(-16, -1, 32, 6);
+    g.beginPath(); g.ellipse(-7, -15, 7, 4, -0.5, 0, Math.PI * 2); g.ellipse(7, -15, 7, 4, 0.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  // ===== 🌍 세계 여행 (36단계) =====
+  // 도시에서 코인을 모으다가 정해진 코인 수가 되면 바다를 건너 다음 도시로. 바다에서는 새도 코인도 없어요.
+  function tourScene() {
+    const T = CONFIG.stages[stageIdx].tour, S = BG.scene, fade = 1.2;
+    const city = (k) => S[T.legs[k]];
+    if (tourSea <= 0) return [city(tourLeg), null, 0];
+    const el = T.seaTime - tourSea;
+    if (el < fade) return [city(tourLeg - 1), S.ocean, el / fade];
+    if (tourSea < fade) return [S.ocean, city(tourLeg), 1 - tourSea / fade];
+    return [S.ocean, null, 0];
+  }
+  function updateTour(dt) {
+    const T = CONFIG.stages[stageIdx].tour;
+    if (tourSea > 0) {
+      tourSea -= dt;
+      if (tourSea <= 0) { tourSea = 0; floatText(W / 2, 140, `✈️ ${T.names[tourLeg]} 도착!`, '#1565c0', 34); Sound.special(); }
+      return;
+    }
+    if (tourLeg < T.at.length && coins >= T.at[tourLeg]) {
+      tourLeg++; tourSea = T.seaTime;
+      floatText(W / 2, 140, `🌊 바다를 건너 ${T.to[tourLeg]}!`, '#0277bd', 32);
+    }
   }
 
   // ===== 🐆 재규어 (25단계 정글) =====
@@ -1906,7 +2126,12 @@
   function render() {
     ctx.save();
     if (shakeT > 0) ctx.translate(rand(-8, 8) * shakeT, rand(-8, 8) * shakeT);
-    BG.draw(ctx, stageIdx, scroll, time);
+    if (CONFIG.stages[stageIdx].tour) {
+      const [a, b, k] = tourScene();
+      BG.draw(ctx, a, scroll, time);
+      if (b !== null && k > 0) { ctx.save(); ctx.globalAlpha = k; BG.draw(ctx, b, scroll, time); ctx.restore(); }
+    } else BG.draw(ctx, stageIdx, scroll, time);
+    if (santa) drawSanta(santa);
     if (rage) { ctx.fillStyle = 'rgba(255,80,0,0.12)'; ctx.fillRect(0, 0, W, H); }
     if (state !== 'title') drawLanes();
 
@@ -1915,9 +2140,11 @@
       else if (o.type === 'box') drawBox(o);
       else if (o.type === 'gift') drawGift(o);
       else if (o.type === 'star') drawStar(o);
+      else if (o.type === 'present') drawPresent(o);
     }
     for (const o of objs) if (o.type === 'bird') { drawBird(o); drawDashFx(o); }
     if (jaguar) drawJaguar(jaguar);
+    if (alien) drawAlien(alien);
     for (const o of objs) if (o.type === 'fireball') drawFireball(o);
 
     if (meteor && !meteor.done) {

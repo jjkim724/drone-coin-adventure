@@ -1,4 +1,4 @@
-// 드론 코인 대모험 — 단계별 배경 그림 (캔버스로 직접 그린 게임풍 그림)
+// 드론 코인 대모험 — 단계별 배경 그림 (36단계) (캔버스로 직접 그린 게임풍 그림)
 const BG = (() => {
   'use strict';
   const W = 960, H = 540, B = 492; // B = 땅 높이
@@ -2041,14 +2041,565 @@ const BG = (() => {
     },
   };
 
+  // ---------- 26단계: 부산 ----------
+  function busanTower(g, cx) {
+    g.fillStyle = '#7cb36f'; g.beginPath(); g.ellipse(cx, B, 150, 70, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#e8e8ec'; g.fillRect(cx - 9, B - 270, 18, 220);
+    g.fillStyle = '#cfd3da'; g.fillRect(cx + 2, B - 270, 7, 220);
+    g.fillStyle = '#f2f2f5'; rr(g, cx - 26, B - 300, 52, 34, 8); g.fill();
+    g.fillStyle = '#5c7fa3'; for (let x = cx - 21; x < cx + 20; x += 9) g.fillRect(x, B - 292, 6, 18);
+    g.fillStyle = '#d9d9de'; g.fillRect(cx - 3, B - 340, 6, 42);
+    g.fillStyle = '#e53935'; g.beginPath(); g.arc(cx, B - 342, 4, 0, Math.PI * 2); g.fill();
+  }
+  function gwanganBridge(g, x0, x1) {
+    const dy = B - 90, tw = [x0 + (x1 - x0) * 0.33, x0 + (x1 - x0) * 0.67], top = B - 230;
+    g.fillStyle = '#cfd8dc'; g.fillRect(x0, dy, x1 - x0, 10); g.fillRect(x0, dy + 16, x1 - x0, 6);
+    g.fillStyle = '#90a4ae'; for (let x = x0 + 40; x < x1; x += 120) g.fillRect(x - 5, dy + 22, 10, B - dy - 22);
+    g.strokeStyle = '#eceff1'; g.lineWidth = 1.4;
+    for (const tx of tw) {
+      g.fillStyle = '#eceff1'; g.fillRect(tx - 7, top, 14, dy - top + 22);
+      for (let k = 1; k <= 9; k++) {
+        g.beginPath(); g.moveTo(tx, top + 8); g.lineTo(tx - k * 22, dy); g.stroke();
+        g.beginPath(); g.moveTo(tx, top + 8); g.lineTo(tx + k * 22, dy); g.stroke();
+      }
+    }
+    // 다리 조명
+    const cols = ['#ff80ab', '#80d8ff', '#b9f6ca', '#ffe57f'];
+    for (let x = x0 + 6, i = 0; x < x1; x += 18, i++) { g.fillStyle = cols[i % 4]; g.fillRect(x, dy + 11, 8, 3); }
+  }
+  function busanApt(g, x, w, h, col) {
+    g.fillStyle = col; g.fillRect(x, B - h, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + w - 10, B - h, 10, h);
+    windows(g, x, B - h, w, h, 'rgba(120,170,220,0.8)', 6, 7, 11, 12);
+  }
+  function gamcheon(g, x0) {
+    const cols = ['#ffab91', '#81d4fa', '#fff59d', '#a5d6a7', '#ce93d8', '#ffcc80', '#80cbc4'];
+    const r = rng(261);
+    for (let row = 0; row < 4; row++) {
+      for (let k = 0; k < 7 - row; k++) {
+        const x = x0 + row * 22 + k * 40, y = B - 30 - row * 34;
+        g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, y, 36, 30);
+        g.fillStyle = '#5d4037'; g.fillRect(x + 6, y + 10, 8, 8); g.fillRect(x + 20, y + 10, 8, 8);
+        g.fillStyle = r() < 0.5 ? '#e57373' : '#4fc3f7'; g.fillRect(x - 2, y - 4, 40, 5);
+      }
+    }
+  }
+  function seagull(g, x, y, s = 1) {
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - 12 * s, y); g.quadraticCurveTo(x - 6 * s, y - 8 * s, x, y); g.quadraticCurveTo(x + 6 * s, y - 8 * s, x + 12 * s, y); g.stroke();
+    g.lineCap = 'butt';
+  }
+  const busan = {
+    name: '부산', desc: '광안대교 · 해운대 · 부산타워 · 감천문화마을 · 갈매기',
+    sky: ['#4fb0ec', '#dff3ff'], sun: { x: 830, y: 100, r: 38, c: '#fff3b8' },
+    far: (g, w) => {
+      hills(g, w, 400, '#7fa7b8', [[2, 30, 0.8], [4, 16, 1.9], [9, 6, 0.3]]);
+      cityFill(g, 262, 10, w - 60, 60, 160, ['#b0c4d4', '#a3b8ca', '#c0d0de'], null);
+    },
+    mid: (g, w) => {
+      for (const [x, h] of [[30, 250], [100, 300], [170, 230], [1560, 280], [1630, 320], [1700, 240]]) busanApt(g, x, 60, h, '#e0e6ee');
+      gwanganBridge(g, 260, 1100);
+      busanTower(g, 1300);
+      gamcheon(g, 1760);
+      for (const [x, y] of [[420, 140], [470, 120], [900, 170], [1450, 130], [1500, 150]]) seagull(g, x, y, 1);
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#f3dfae'; g.fillRect(0, B - 4, w, 22);
+      g.fillStyle = '#1e88e5'; g.fillRect(0, B + 18, w, H - B - 18);
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2;
+      for (let x = 0; x < w; x += 48) { g.beginPath(); g.moveTo(x, B + 30); g.quadraticCurveTo(x + 12, B + 22, x + 24, B + 30); g.stroke(); }
+      for (const [x, c] of [[120, '#ef5350'], [380, '#42a5f5'], [640, '#ffca28'], [860, '#66bb6a']]) {
+        g.fillStyle = '#8d6e63'; g.fillRect(x - 1, B - 30, 3, 30);
+        g.fillStyle = c; g.beginPath(); g.moveTo(x - 24, B - 26); g.quadraticCurveTo(x, B - 46, x + 24, B - 26); g.fill();
+      }
+    },
+  };
+
+  // ---------- 27단계: 베네치아 ----------
+  function venicePalace(g, x, w, h, col) {
+    g.fillStyle = col; g.fillRect(x, B - h, w, h);
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, B - h, w, 6);
+    g.fillStyle = '#5d4037';
+    for (let yy = B - h + 20; yy < B - 40; yy += 34) for (let xx = x + 10; xx < x + w - 16; xx += 22) {
+      g.beginPath(); g.moveTo(xx, yy + 20); g.lineTo(xx, yy + 6); g.arc(xx + 6, yy + 6, 6, Math.PI, 0); g.lineTo(xx + 12, yy + 20); g.fill();
+    }
+    g.fillStyle = '#8d6e63'; g.fillRect(x + w / 2 - 10, B - 30, 20, 30);
+  }
+  function campanile(g, cx) {
+    g.fillStyle = '#c0694a'; g.fillRect(cx - 22, B - 300, 44, 300);
+    g.fillStyle = '#a95a3e'; g.fillRect(cx + 8, B - 300, 14, 300);
+    g.fillStyle = '#efe6d6'; g.fillRect(cx - 26, B - 340, 52, 42);
+    g.fillStyle = '#6d4c41'; for (const dx of [-18, -4, 10]) { g.beginPath(); g.moveTo(dx + cx, B - 302); g.lineTo(dx + cx, B - 326); g.arc(cx + dx + 4, B - 326, 4, Math.PI, 0); g.lineTo(cx + dx + 8, B - 302); g.fill(); }
+    g.fillStyle = '#e0d6c4'; g.fillRect(cx - 22, B - 360, 44, 20);
+    g.fillStyle = '#4caf8f'; g.beginPath(); g.moveTo(cx - 22, B - 360); g.lineTo(cx, B - 420); g.lineTo(cx + 22, B - 360); g.fill();
+    g.fillStyle = '#ffd54f'; g.beginPath(); g.arc(cx, B - 424, 5, 0, Math.PI * 2); g.fill();
+  }
+  function rialto(g, cx) {
+    g.fillStyle = '#eee3cf';
+    g.beginPath(); g.moveTo(cx - 140, B); g.quadraticCurveTo(cx, B - 120, cx + 140, B); g.lineTo(cx + 110, B); g.quadraticCurveTo(cx, B - 80, cx - 110, B); g.fill();
+    g.fillRect(cx - 40, B - 120, 80, 36);
+    g.fillStyle = '#d7c9af'; for (const dx of [-30, -10, 10]) { g.beginPath(); g.moveTo(cx + dx, B - 86); g.lineTo(cx + dx, B - 106); g.arc(cx + dx + 6, B - 106, 6, Math.PI, 0); g.lineTo(cx + dx + 12, B - 86); g.fill(); }
+    g.fillStyle = '#c0694a'; g.beginPath(); g.moveTo(cx - 46, B - 120); g.lineTo(cx, B - 140); g.lineTo(cx + 46, B - 120); g.fill();
+  }
+  function gondola(g, x, y) {
+    g.fillStyle = '#1b1b1b';
+    g.beginPath(); g.moveTo(x - 50, y - 10); g.quadraticCurveTo(x, y + 12, x + 52, y - 12); g.lineTo(x + 46, y - 4); g.quadraticCurveTo(x, y + 4, x - 44, y - 4); g.fill();
+    g.fillRect(x + 46, y - 22, 4, 12);
+    g.fillStyle = '#e53935'; g.fillRect(x - 6, y - 14, 18, 8);
+    // 뱃사공
+    g.fillStyle = '#fafafa'; g.fillRect(x - 30, y - 34, 10, 18);
+    g.strokeStyle = '#e53935'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x - 30, y - 30 + k * 5); g.lineTo(x - 20, y - 30 + k * 5); g.stroke(); }
+    g.fillStyle = '#ffcc80'; g.beginPath(); g.arc(x - 25, y - 39, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fbc02d'; g.fillRect(x - 32, y - 46, 14, 4);
+    g.strokeStyle = '#6d4c41'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 36, y - 36); g.lineTo(x - 52, y + 4); g.stroke();
+  }
+  const venice = {
+    name: '베네치아', desc: '운하 · 곤돌라 · 리알토 다리 · 산마르코 종탑',
+    sky: ['#79b9e8', '#fde7c9'], sun: { x: 800, y: 120, r: 40, c: '#ffe0a0' },
+    far: (g, w) => {
+      cityFill(g, 271, 10, w - 60, 70, 150, ['#e8c9a8', '#dcb394', '#f0d6b8'], null);
+    },
+    mid: (g, w) => {
+      const cols = ['#e57355', '#f2b36b', '#e8c27a', '#d98b6a', '#f0d9b5', '#c97b63'];
+      let x = 10, i = 0;
+      while (x < w - 60) {
+        const ww = 90 + (i * 37) % 60, hh = 150 + (i * 53) % 110;
+        if (!(x + ww > 520 && x < 820) && !(x + ww > 1150 && x < 1270)) venicePalace(g, x, ww, hh, cols[i % cols.length]);
+        x += ww + 6; i++;
+      }
+      rialto(g, 670);
+      campanile(g, 1210);
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#c9b48d'; g.fillRect(0, B - 2, w, 8);
+      g.fillStyle = '#2e8b8b'; g.fillRect(0, B + 6, w, H - B - 6);
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2;
+      for (let x = 0; x < w; x += 44) { g.beginPath(); g.moveTo(x, B + 26); g.quadraticCurveTo(x + 11, B + 20, x + 22, B + 26); g.stroke(); }
+      for (const x of [60, 300, 560, 820]) { g.fillStyle = '#1565c0'; g.fillRect(x, B - 30, 5, 40); g.fillStyle = '#fafafa'; g.fillRect(x, B - 26, 5, 4); g.fillRect(x, B - 14, 5, 4); }
+      gondola(g, 200, B + 24); gondola(g, 680, B + 30);
+    },
+  };
+
+  // ---------- 28단계: 모스크바 ----------
+  function onionDome(g, cx, y, r, c1, c2) {
+    g.fillStyle = c1;
+    g.beginPath(); g.moveTo(cx - r, y); g.quadraticCurveTo(cx - r * 1.25, y - r * 1.1, cx, y - r * 2.1); g.quadraticCurveTo(cx + r * 1.25, y - r * 1.1, cx + r, y); g.fill();
+    if (c2) { g.strokeStyle = c2; g.lineWidth = r * 0.28; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(cx + k * r * 0.55, y); g.quadraticCurveTo(cx + k * r * 0.9, y - r, cx, y - r * 2.05); g.stroke(); } }
+    g.fillStyle = '#ffd54f'; g.fillRect(cx - 1.5, y - r * 2.6, 3, r * 0.6);
+  }
+  function stBasil(g, cx) {
+    g.fillStyle = '#c0392b'; g.fillRect(cx - 120, B - 90, 240, 90);
+    g.fillStyle = '#f5f5f5'; for (let x = cx - 110; x < cx + 110; x += 20) g.fillRect(x, B - 86, 10, 4);
+    const towers = [[-90, 120, 18, '#2e7d32', '#ffeb3b'], [-45, 160, 22, '#1565c0', '#ffffff'], [0, 230, 20, '#ffb300', '#43a047'], [45, 160, 22, '#e53935', '#ffffff'], [90, 120, 18, '#00897b', '#ffca28']];
+    for (const [dx, h, r, c1, c2] of towers) {
+      g.fillStyle = dx === 0 ? '#d84315' : '#c62828'; g.fillRect(cx + dx - r * 0.7, B - h, r * 1.4, h - 80);
+      g.fillStyle = '#f5f5f5'; g.fillRect(cx + dx - r * 0.7, B - h, r * 1.4, 4);
+      if (dx === 0) { g.fillStyle = '#ef6c00'; g.beginPath(); g.moveTo(cx - r * 0.7, B - h); g.lineTo(cx, B - h - 60); g.lineTo(cx + r * 0.7, B - h); g.fill(); onionDome(g, cx, B - h - 56, 9, c1, c2); }
+      else onionDome(g, cx + dx, B - h, r, c1, c2);
+    }
+  }
+  function spasskaya(g, cx) {
+    g.fillStyle = '#b23a2e'; g.fillRect(cx - 34, B - 200, 68, 200);
+    g.fillStyle = '#9c2f25'; g.fillRect(cx + 14, B - 200, 20, 200);
+    g.fillStyle = '#fafafa'; g.beginPath(); g.arc(cx, B - 150, 18, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#212121'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, B - 150); g.lineTo(cx, B - 162); g.moveTo(cx, B - 150); g.lineTo(cx + 9, B - 150); g.stroke();
+    g.fillStyle = '#b23a2e'; g.fillRect(cx - 24, B - 250, 48, 50);
+    g.fillStyle = '#2e7d32'; g.beginPath(); g.moveTo(cx - 26, B - 250); g.lineTo(cx, B - 330); g.lineTo(cx + 26, B - 250); g.fill();
+    g.fillStyle = '#e53935'; g.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr2 = k % 2 ? 5 : 12; g.lineTo(cx + Math.cos(a) * rr2, B - 344 + Math.sin(a) * rr2); }
+    g.fill();
+    g.fillStyle = '#5d4037'; g.beginPath(); g.moveTo(cx - 14, B); g.lineTo(cx - 14, B - 34); g.arc(cx, B - 34, 14, Math.PI, 0); g.lineTo(cx + 14, B); g.fill();
+  }
+  function kremlinWall(g, x0, x1) {
+    g.fillStyle = '#b23a2e'; g.fillRect(x0, B - 60, x1 - x0, 60);
+    for (let x = x0; x < x1 - 10; x += 22) { g.beginPath(); g.moveTo(x, B - 60); g.lineTo(x, B - 72); g.lineTo(x + 5, B - 66); g.lineTo(x + 10, B - 72); g.lineTo(x + 10, B - 60); g.fill(); }
+  }
+  const moscow = {
+    name: '모스크바', desc: '성 바실리 대성당 · 크렘린 · 스파스카야 탑 · 붉은 광장',
+    sky: ['#8fb4d9', '#eef3f8'], sun: { x: 820, y: 110, r: 34, c: '#fff8dc' },
+    far: (g, w) => {
+      cityFill(g, 281, 10, w - 60, 60, 170, ['#c7cdd6', '#b8c0cb', '#d3d8df'], null);
+      for (const [x, c] of [[300, '#ffd54f'], [1000, '#ffd54f'], [1600, '#ffd54f']]) { g.fillStyle = '#e8e2d4'; g.fillRect(x - 30, 380, 60, 70); onionDome(g, x, 380, 22, c, null); }
+    },
+    mid: (g, w) => {
+      kremlinWall(g, 0, 900); kremlinWall(g, 1500, w);
+      stBasil(g, 1200);
+      spasskaya(g, 420);
+      for (const x of [140, 760, 1700]) { g.fillStyle = '#b23a2e'; g.fillRect(x - 16, B - 130, 32, 130); g.fillStyle = '#2e7d32'; g.beginPath(); g.moveTo(x - 18, B - 130); g.lineTo(x, B - 180); g.lineTo(x + 18, B - 130); g.fill(); }
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#5d5d66'; g.fillRect(0, B - 2, w, H - B + 2);
+      g.fillStyle = '#4a4a52'; for (let x = 0; x < w; x += 24) for (let y = B + 4; y < H; y += 12) g.fillRect(x + ((y / 12) % 2) * 12, y, 20, 9);
+    },
+  };
+
+  // ---------- 29단계: 상하이 ----------
+  function pearlTower(g, cx) {
+    g.strokeStyle = '#b0bec5'; g.lineWidth = 7;
+    for (const dx of [-40, 0, 40]) { g.beginPath(); g.moveTo(cx + dx * 1.4, B); g.lineTo(cx + dx * 0.3, B - 150); g.stroke(); }
+    g.fillStyle = '#cfd8dc'; g.fillRect(cx - 6, B - 380, 12, 300);
+    const ball = (y, r) => { const gr = g.createRadialGradient(cx - r * 0.3, y - r * 0.3, 2, cx, y, r); gr.addColorStop(0, '#f8bbd0'); gr.addColorStop(1, '#c2185b'); g.fillStyle = gr; g.beginPath(); g.arc(cx, y, r, 0, Math.PI * 2); g.fill(); };
+    ball(B - 140, 36); ball(B - 300, 26);
+    for (const y of [B - 200, B - 230, B - 255]) { g.fillStyle = '#ec407a'; g.beginPath(); g.arc(cx, y, 9, 0, Math.PI * 2); g.fill(); }
+    ball(B - 385, 12);
+    g.fillStyle = '#b0bec5'; g.fillRect(cx - 2, B - 450, 4, 66);
+  }
+  function shanghaiTower(g, cx) {
+    g.fillStyle = '#90a4ae';
+    g.beginPath(); g.moveTo(cx - 44, B); g.quadraticCurveTo(cx - 40, B - 250, cx - 14, B - 440); g.lineTo(cx + 22, B - 450); g.quadraticCurveTo(cx + 34, B - 250, cx + 44, B); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.moveTo(cx + 10, B); g.quadraticCurveTo(cx + 14, B - 250, cx + 22, B - 450); g.lineTo(cx + 44, B); g.fill();
+    g.strokeStyle = 'rgba(55,71,79,0.4)'; g.lineWidth = 1; for (let y = B - 20; y > B - 440; y -= 18) { g.beginPath(); g.moveTo(cx - 44, y); g.lineTo(cx + 44, y); g.stroke(); }
+  }
+  function jinmao(g, cx) {
+    g.fillStyle = '#78909c';
+    for (let k = 0; k < 8; k++) { const w = 60 - k * 6, y = B - 60 - k * 40; g.fillRect(cx - w / 2, y, w, 44); }
+    g.fillRect(cx - 32, B - 60, 64, 60);
+    g.fillStyle = '#b0bec5'; g.beginPath(); g.moveTo(cx - 6, B - 380); g.lineTo(cx, B - 420); g.lineTo(cx + 6, B - 380); g.fill();
+  }
+  function swfc(g, cx) {
+    g.fillStyle = '#9fb3c4'; g.beginPath(); g.moveTo(cx - 40, B); g.lineTo(cx - 26, B - 400); g.lineTo(cx + 26, B - 400); g.lineTo(cx + 40, B); g.fill();
+    g.save(); g.globalCompositeOperation = 'destination-out'; g.fillRect(cx - 14, B - 392, 28, 26); g.restore();
+    windows(g, cx - 34, B - 360, 68, 360, 'rgba(255,255,255,0.35)', 5, 6, 10, 12);
+  }
+  const shanghai = {
+    name: '상하이', desc: '동방명주 · 상하이 타워 · 진마오 타워 · 황푸강',
+    sky: ['#6fa8dc', '#ffe1c7'], sun: { x: 820, y: 120, r: 38, c: '#ffcf9e' },
+    far: (g, w) => {
+      cityFill(g, 291, 10, w - 60, 90, 230, ['#b7c7d6', '#a9bbcd', '#c5d2de'], null);
+    },
+    mid: (g, w) => {
+      cityFill(g, 292, 20, w - 60, 90, 220, ['#7f93a8', '#8fa3b6', '#6f8499', '#9aa9b8'], 'rgba(255,240,180,0.6)', [[300, 820], [1300, 1560]]);
+      pearlTower(g, 400);
+      jinmao(g, 560);
+      swfc(g, 660);
+      shanghaiTower(g, 760);
+      // 와이탄 옛 건물
+      for (const [x, w2, h] of [[1310, 70, 110], [1385, 60, 130], [1450, 90, 100]]) { g.fillStyle = '#d7ccb5'; g.fillRect(x, B - h, w2, h); g.fillStyle = '#8d8270'; windows(g, x, B - h, w2, h, '#8d8270', 5, 9, 12, 16); }
+      g.fillStyle = '#5d8c6a'; g.beginPath(); g.moveTo(1380, B - 130); g.lineTo(1415, B - 160); g.lineTo(1450, B - 130); g.fill();
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#9e9e9e'; g.fillRect(0, B - 2, w, 8);
+      g.fillStyle = '#5b7f8f'; g.fillRect(0, B + 6, w, H - B - 6);
+      g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 2;
+      for (let x = 0; x < w; x += 50) { g.beginPath(); g.moveTo(x, B + 28); g.lineTo(x + 24, B + 28); g.stroke(); }
+      for (const x of [180, 620]) { g.fillStyle = '#fafafa'; rr(g, x, B + 8, 110, 16, 6); g.fill(); g.fillStyle = '#e53935'; g.fillRect(x + 20, B - 6, 70, 14); g.fillStyle = '#ffeb3b'; for (let k = 0; k < 6; k++) g.fillRect(x + 24 + k * 11, B - 3, 7, 6); }
+    },
+  };
+
+  // ---------- 30단계: 뉴욕 맨해튼 ----------
+  function oneWTC(g, cx) {
+    const top = B - 400, base = 56;
+    g.fillStyle = '#8fb1cc';
+    g.beginPath(); g.moveTo(cx - base, B); g.lineTo(cx - base, B - 60); g.lineTo(cx - 24, top); g.lineTo(cx + 24, top); g.lineTo(cx + base, B - 60); g.lineTo(cx + base, B); g.fill();
+    g.fillStyle = '#b9d3e6'; g.beginPath(); g.moveTo(cx, B - 60); g.lineTo(cx - 24, top); g.lineTo(cx + 24, top); g.fill();
+    g.fillStyle = '#6f93b0'; g.beginPath(); g.moveTo(cx, B - 60); g.lineTo(cx + 24, top); g.lineTo(cx + base, B - 60); g.fill();
+    g.fillStyle = '#cfd8dc'; g.fillRect(cx - 2, top - 70, 4, 70); g.fillRect(cx - 12, top - 6, 24, 6);
+  }
+  const manhattan = {
+    name: '뉴욕 맨해튼', desc: '세계무역센터 · 엠파이어 스테이트 · 크라이슬러 · 브루클린 다리 · 코인 50개면… 외계인!',
+    sky: ['#4f94e0', '#d7ecff'], sun: { x: 840, y: 100, r: 40, c: '#fff6c8' },
+    far: (g, w) => {
+      cityFill(g, 301, 10, w - 60, 140, 320, ['#a9bdd1', '#b6c8da', '#9cb2c8'], null);
+    },
+    mid: (g, w) => {
+      cityFill(g, 302, 20, w - 60, 110, 260, ['#7b8ea4', '#8a9bb0', '#6c8097', '#98a6b6'], 'rgba(255,240,180,0.65)', [[140, 460], [600, 760], [1050, 1800]]);
+      oneWTC(g, 300);
+      empireState(g, 680);
+      chrysler(g, 990);
+      brooklynBridge(g, 1180, 1760);
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#90a4ae'; g.fillRect(0, B - 2, w, 8);
+      g.fillStyle = '#2f6f9f'; g.fillRect(0, B + 6, w, H - B - 6);
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2;
+      for (let x = 0; x < w; x += 46) { g.beginPath(); g.moveTo(x, B + 24); g.quadraticCurveTo(x + 11, B + 18, x + 22, B + 24); g.stroke(); }
+      for (const x of [140, 600]) { g.fillStyle = '#ff8f00'; rr(g, x, B + 10, 120, 18, 6); g.fill(); g.fillStyle = '#fafafa'; g.fillRect(x + 20, B - 4, 80, 14); g.fillStyle = '#4fc3f7'; for (let k = 0; k < 6; k++) g.fillRect(x + 24 + k * 13, B - 1, 8, 6); }
+    },
+  };
+
+  // ---------- 31단계: 빙하기 ----------
+  function iceberg(g, cx, base, w, h) {
+    g.fillStyle = '#e3f6fd'; g.beginPath(); g.moveTo(cx - w / 2, base); g.lineTo(cx - w * 0.3, base - h * 0.6); g.lineTo(cx - w * 0.1, base - h); g.lineTo(cx + w * 0.15, base - h * 0.7); g.lineTo(cx + w * 0.35, base - h * 0.85); g.lineTo(cx + w / 2, base); g.fill();
+    g.fillStyle = '#b3e5fc'; g.beginPath(); g.moveTo(cx - w * 0.1, base - h); g.lineTo(cx + w * 0.05, base); g.lineTo(cx + w / 2, base); g.lineTo(cx + w * 0.35, base - h * 0.85); g.lineTo(cx + w * 0.15, base - h * 0.7); g.fill();
+  }
+  function mammoth(g, x, base) {
+    g.fillStyle = '#6d4c41';
+    g.beginPath(); g.ellipse(x, base - 46, 46, 32, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(x - 40, base - 62, 24, 0, Math.PI * 2); g.fill();
+    for (const ox of [-28, -10, 14, 30]) g.fillRect(x + ox - 7, base - 30, 14, 30);
+    g.strokeStyle = '#6d4c41'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 56, base - 56); g.quadraticCurveTo(x - 70, base - 30, x - 60, base - 12); g.stroke();
+    g.strokeStyle = '#fff8e1'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - 50, base - 48); g.quadraticCurveTo(x - 78, base - 40, x - 74, base - 66); g.stroke(); g.lineCap = 'butt';
+    g.fillStyle = '#4e342e'; g.beginPath(); g.ellipse(x - 26, base - 70, 10, 14, -0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(x - 46, base - 68, 2.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fafafa'; g.beginPath(); g.ellipse(x - 4, base - 76, 30, 6, 0, 0, Math.PI * 2); g.fill();
+  }
+  function snowFall(ctx, t) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let k = 0; k < 60; k++) {
+      const sp = 30 + (k * 37) % 50, x = ((k * 97.3 + Math.sin(t + k) * 20 - t * 20) % W + W) % W, y = ((k * 61.7 + t * sp) % H);
+      ctx.beginPath(); ctx.arc(x, y, 1.5 + (k % 3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const iceage = {
+    name: '빙하기', desc: '얼음 산 · 빙하 · 매머드 · 펭귄 · 눈보라',
+    sky: ['#9ccbe8', '#f1fbff'], sun: { x: 820, y: 110, r: 32, c: '#fffde7' },
+    far: (g, w) => {
+      g.fillStyle = '#d6ecf7';
+      for (let x = -100; x < w; x += 300) { g.beginPath(); g.moveTo(x, 440); g.lineTo(x + 150, 230 + (x % 600 ? 40 : 0)); g.lineTo(x + 300, 440); g.fill(); }
+      g.fillStyle = '#fafdff'; for (let x = -100; x < w; x += 300) { const ty = 230 + (x % 600 ? 40 : 0); g.beginPath(); g.moveTo(x + 150, ty); g.lineTo(x + 110, ty + 60); g.lineTo(x + 150, ty + 50); g.lineTo(x + 190, ty + 60); g.fill(); }
+    },
+    farAnim: snowFall,
+    mid: (g, w) => {
+      for (const [x, ww, h] of [[150, 260, 200], [700, 200, 150], [1150, 320, 240], [1700, 240, 170]]) iceberg(g, x, B, ww, h);
+      mammoth(g, 450, B); mammoth(g, 1460, B);
+      for (const x of [880, 910, 1880]) { g.fillStyle = '#263238'; g.beginPath(); g.ellipse(x, B - 16, 9, 16, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fafafa'; g.beginPath(); g.ellipse(x + 2, B - 13, 5, 11, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffb300'; g.fillRect(x + 6, B - 26, 6, 3); }
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#f5fbff'; g.fillRect(0, B - 4, w, H - B + 4);
+      g.fillStyle = '#cfe8f5'; for (let x = 0; x < w; x += 120) { g.beginPath(); g.ellipse(x + 60, B + 22, 50, 8, 0, 0, Math.PI * 2); g.fill(); }
+      g.strokeStyle = '#b3d9ec'; g.lineWidth = 2; for (let x = 30; x < w; x += 160) { g.beginPath(); g.moveTo(x, B + 6); g.lineTo(x + 20, B + 16); g.lineTo(x + 12, B + 30); g.stroke(); }
+    },
+  };
+
+  // ---------- 32단계: 크리스마스 이브 (밤) ----------
+  function xmasTree(g, x, base, s = 1) {
+    g.fillStyle = '#5d4037'; g.fillRect(x - 6 * s, base - 20 * s, 12 * s, 20 * s);
+    g.fillStyle = '#1b5e20';
+    for (let k = 0; k < 3; k++) { const w = (60 - k * 14) * s, y = base - 20 * s - k * 32 * s; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x, y - 52 * s); g.lineTo(x + w / 2, y); g.fill(); }
+    const cols = ['#ff5252', '#ffeb3b', '#40c4ff', '#ff80ab'];
+    for (let k = 0; k < 12; k++) { g.fillStyle = cols[k % 4]; g.beginPath(); g.arc(x + Math.sin(k * 2.3) * 20 * s * (1 - k / 14), base - 30 * s - k * 8 * s, 3 * s, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#ffd600'; g.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 4 * s : 10 * s; g.lineTo(x + Math.cos(a) * r, base - 136 * s + Math.sin(a) * r); }
+    g.fill();
+  }
+  function snowHouse(g, x, w, h, wall) {
+    g.fillStyle = wall; g.fillRect(x, B - h, w, h);
+    g.fillStyle = '#5d4037'; g.beginPath(); g.moveTo(x - 10, B - h); g.lineTo(x + w / 2, B - h - 50); g.lineTo(x + w + 10, B - h); g.fill();
+    g.fillStyle = '#fafafa'; g.beginPath(); g.moveTo(x - 12, B - h + 2); g.lineTo(x + w / 2, B - h - 52); g.lineTo(x + w + 12, B - h + 2); g.lineTo(x + w + 4, B - h + 2); g.lineTo(x + w / 2, B - h - 40); g.lineTo(x - 4, B - h + 2); g.fill();
+    g.fillStyle = '#ffe082'; g.fillRect(x + 12, B - h + 20, 22, 22); g.fillRect(x + w - 34, B - h + 20, 22, 22);
+    g.fillStyle = '#6d4c41'; g.fillRect(x + w / 2 - 10, B - 40, 20, 40);
+    g.fillStyle = '#2e7d32'; g.beginPath(); g.arc(x + w / 2, B - 52, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e53935'; g.beginPath(); g.arc(x + w / 2, B - 46, 3, 0, Math.PI * 2); g.fill();
+    const cols = ['#ff5252', '#ffeb3b', '#69f0ae', '#40c4ff'];
+    for (let k = 0; k <= 10; k++) { const t = k / 10; g.fillStyle = cols[k % 4]; g.beginPath(); g.arc(x - 6 + t * (w / 2 + 6), B - h - t * 48 + 4, 3, 0, Math.PI * 2); g.arc(x + w / 2 + t * (w / 2 + 6), B - h - 48 + t * 48 + 4, 3, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#8d6e63'; g.fillRect(x + w * 0.7, B - h - 46, 14, 28); g.fillStyle = '#fafafa'; g.fillRect(x + w * 0.7 - 2, B - h - 50, 18, 6);
+  }
+  function snowman(g, x) {
+    g.fillStyle = '#fafafa'; g.beginPath(); g.arc(x, B - 22, 22, 0, Math.PI * 2); g.arc(x, B - 56, 15, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#212121'; g.beginPath(); g.arc(x - 5, B - 60, 2, 0, Math.PI * 2); g.arc(x + 5, B - 60, 2, 0, Math.PI * 2); g.fill();
+    g.fillRect(x - 12, B - 76, 24, 4); g.fillRect(x - 8, B - 92, 16, 16);
+    g.fillStyle = '#ff7043'; g.beginPath(); g.moveTo(x, B - 56); g.lineTo(x + 12, B - 54); g.lineTo(x, B - 52); g.fill();
+    g.fillStyle = '#e53935'; g.fillRect(x - 14, B - 44, 28, 6);
+  }
+  const xmas = {
+    name: '크리스마스 이브', desc: '반짝이는 트리 · 눈 덮인 마을 · 눈사람 · 썰매 탄 산타가 선물을 던져 줘요!',
+    sky: ['#0d1b3d', '#3b4f8a'], sun: null, noClouds: true, stars: true,
+    far: (g, w) => {
+      g.fillStyle = '#fffde7'; g.beginPath(); g.arc(1500, 100, 30, 0, Math.PI * 2); g.fill();
+      hills(g, w, 420, '#c5d3ea', [[2, 26, 0.5], [5, 14, 1.2], [11, 5, 0.3]]);
+      const r = rng(321); for (let x = 30; x < w; x += 40 + r() * 40) { g.fillStyle = '#1f3d33'; g.beginPath(); g.moveTo(x - 12, 430); g.lineTo(x, 380 - r() * 30); g.lineTo(x + 12, 430); g.fill(); }
+    },
+    farAnim: snowFall,
+    mid: (g, w) => {
+      snowHouse(g, 80, 130, 110, '#c62828'); snowHouse(g, 560, 150, 130, '#1565c0'); snowHouse(g, 1100, 120, 100, '#6a1b9a'); snowHouse(g, 1560, 150, 120, '#2e7d32');
+      xmasTree(g, 380, B, 1.6); xmasTree(g, 900, B, 1.1); xmasTree(g, 1420, B, 1.4); xmasTree(g, 1820, B, 1);
+      snowman(g, 260); snowman(g, 1320);
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#eef4ff'; g.fillRect(0, B - 4, w, H - B + 4);
+      g.fillStyle = '#d4e1f7'; for (let x = 0; x < w; x += 140) { g.beginPath(); g.ellipse(x + 70, B + 26, 56, 8, 0, 0, Math.PI * 2); g.fill(); }
+      for (const [x, c] of [[160, '#e53935'], [420, '#1e88e5'], [700, '#43a047']]) { g.fillStyle = c; g.fillRect(x, B - 6, 22, 18); g.fillStyle = '#ffd600'; g.fillRect(x + 9, B - 6, 4, 18); g.fillRect(x, B + 1, 22, 4); }
+    },
+  };
+
+  // ---------- 33단계: 사막 ----------
+  function cactus(g, x, base, h) {
+    g.fillStyle = '#4caf50'; rr(g, x - 9, base - h, 18, h, 9); g.fill();
+    rr(g, x - 30, base - h * 0.7, 12, h * 0.35, 6); g.fill(); g.fillRect(x - 30, base - h * 0.4, 24, 10);
+    rr(g, x + 18, base - h * 0.85, 12, h * 0.4, 6); g.fill(); g.fillRect(x + 6, base - h * 0.5, 24, 10);
+    g.strokeStyle = '#388e3c'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, base - h + 6); g.lineTo(x, base - 4); g.stroke();
+  }
+  function pyramid(g, cx, w, h) {
+    g.fillStyle = '#e6c27a'; g.beginPath(); g.moveTo(cx - w / 2, B); g.lineTo(cx, B - h); g.lineTo(cx + w / 2, B); g.fill();
+    g.fillStyle = '#c9a25c'; g.beginPath(); g.moveTo(cx, B - h); g.lineTo(cx + w / 2, B); g.lineTo(cx + w * 0.1, B); g.fill();
+    g.strokeStyle = 'rgba(150,110,50,0.35)'; g.lineWidth = 1;
+    for (let k = 1; k < 10; k++) { const y = B - h + (h * k) / 10, hw = (w / 2) * (k / 10); g.beginPath(); g.moveTo(cx - hw, y); g.lineTo(cx + hw, y); g.stroke(); }
+  }
+  function mesa(g, x, w, h) {
+    g.fillStyle = '#c96b3c'; g.beginPath(); g.moveTo(x, 440); g.lineTo(x + 30, 440 - h); g.lineTo(x + w - 30, 440 - h); g.lineTo(x + w, 440); g.fill();
+    g.fillStyle = '#b25a30'; for (let k = 1; k < 4; k++) g.fillRect(x + 20, 440 - h + k * (h / 4), w - 40, 4);
+  }
+  function heatWave(ctx, t) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2;
+    for (let k = 0; k < 6; k++) {
+      const y = 380 + k * 18; ctx.beginPath();
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y + Math.sin(x / 40 + t * 3 + k) * 3);
+      ctx.stroke();
+    }
+  }
+  const desert = {
+    name: '사막', desc: '모래 언덕 · 선인장 · 피라미드 · 낙타 · 뜨거운 햇볕',
+    sky: ['#f7b267', '#fff1cc'], sun: { x: 820, y: 100, r: 50, c: '#ffe066', face: true },
+    far: (g, w) => {
+      mesa(g, 100, 260, 120); mesa(g, 1100, 320, 150);
+      hills(g, w, 440, '#eccb8a', [[2, 24, 0.6], [5, 12, 1.4]]);
+    },
+    farAnim: heatWave,
+    mid: (g, w) => {
+      pyramid(g, 620, 360, 220); pyramid(g, 900, 220, 140); pyramid(g, 1600, 300, 190);
+      for (const [x, h] of [[120, 120], [300, 90], [1100, 140], [1300, 100], [1880, 110]]) cactus(g, x, B, h);
+      camel(g, 420, B); camel(g, 470, B); camel(g, 1400, B);
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#f2d595'; g.fillRect(0, B - 4, w, H - B + 4);
+      g.fillStyle = '#e8c477';
+      for (let x = 0; x < w; x += 200) { g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + 100, B + 2, x + 200, H); g.fill(); }
+      g.fillStyle = '#d7b06a'; for (const x of [120, 520, 820]) { g.beginPath(); g.ellipse(x, B + 8, 10, 5, 0, 0, Math.PI * 2); g.fill(); }
+    },
+  };
+
+  // ---------- 34단계: 숲 ----------
+  function pine(g, x, base, h, col) {
+    g.fillStyle = '#5d4037'; g.fillRect(x - 6, base - 30, 12, 30);
+    g.fillStyle = col;
+    for (let k = 0; k < 4; k++) { const w = (h * 0.6) * (1 - k * 0.18), y = base - 24 - k * h * 0.2; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x, y - h * 0.35); g.lineTo(x + w / 2, y); g.fill(); }
+  }
+  function oak(g, x, base, s) { tree(g, x, base, s, '#43a047'); }
+  function deer(g, x, base) {
+    g.fillStyle = '#a1662f';
+    g.beginPath(); g.ellipse(x, base - 40, 26, 13, 0, 0, Math.PI * 2); g.fill();
+    for (const ox of [-18, -10, 12, 20]) g.fillRect(x + ox - 2, base - 30, 4, 30);
+    g.beginPath(); g.moveTo(x + 18, base - 46); g.lineTo(x + 28, base - 70); g.lineTo(x + 36, base - 66); g.lineTo(x + 26, base - 42); g.fill();
+    g.beginPath(); g.ellipse(x + 36, base - 72, 9, 6, 0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff8e1'; for (const [dx, dy] of [[-8, -44], [2, -46], [-14, -38]]) { g.beginPath(); g.arc(x + dx, base + dy, 2, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#6d4c41'; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(x + 32, base - 76); g.lineTo(x + 28, base - 94); g.moveTo(x + 29, base - 88); g.lineTo(x + 22, base - 94); g.moveTo(x + 36, base - 77); g.lineTo(x + 40, base - 94); g.moveTo(x + 39, base - 88); g.lineTo(x + 46, base - 92); g.stroke();
+  }
+  function mushroom(g, x, base, c) {
+    g.fillStyle = '#fff3e0'; g.fillRect(x - 4, base - 14, 8, 14);
+    g.fillStyle = c; g.beginPath(); g.ellipse(x, base - 14, 12, 9, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 4, base - 18, 2, 0, Math.PI * 2); g.arc(x + 5, base - 17, 1.6, 0, Math.PI * 2); g.fill();
+  }
+  const forest = {
+    name: '숲', desc: '키 큰 나무 · 사슴 · 버섯 · 시냇물 · 다람쥐',
+    sky: ['#86c5e8', '#e8f6df'], sun: { x: 820, y: 90, r: 34, c: '#fff8c4' },
+    far: (g, w) => {
+      hills(g, w, 400, '#7fb886', [[2, 30, 0.4], [4, 18, 1.8], [9, 6, 0.2]]);
+      const r = rng(341); for (let x = 10; x < w; x += 30 + r() * 30) pine(g, x, 420 + r() * 10, 90 + r() * 60, r() < 0.5 ? '#4f8f5a' : '#5a9a64');
+    },
+    mid: (g, w) => {
+      const r = rng(342);
+      for (let x = 20; x < w; x += 90 + r() * 80) { if (r() < 0.55) pine(g, x, B, 200 + r() * 120, r() < 0.5 ? '#2e7d32' : '#388e3c'); else oak(g, x, B, 2 + r()); }
+      deer(g, 520, B); deer(g, 1460, B);
+      for (const [x, c] of [[300, '#e53935'], [330, '#ff7043'], [980, '#e53935'], [1200, '#8d6e63'], [1720, '#e53935']]) mushroom(g, x, B, c);
+      // 다람쥐
+      for (const x of [760, 1640]) { g.fillStyle = '#a0522d'; g.beginPath(); g.ellipse(x, B - 12, 9, 12, 0, 0, Math.PI * 2); g.arc(x - 2, B - 28, 7, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(x + 12, B - 22, 7, 16, 0.4, 0, Math.PI * 2); g.fill(); }
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#558b2f'; g.fillRect(0, B - 4, w, H - B + 4);
+      g.fillStyle = '#4fc3f7'; g.beginPath(); g.moveTo(0, B + 22);
+      for (let x = 0; x <= w; x += 40) g.lineTo(x, B + 22 + Math.sin((x / w) * Math.PI * 4) * 6);
+      g.lineTo(w, B + 40); for (let x = w; x >= 0; x -= 40) g.lineTo(x, B + 40 + Math.sin((x / w) * Math.PI * 4) * 6); g.fill();
+      g.fillStyle = '#9e9e9e'; for (const x of [80, 330, 610, 880]) { g.beginPath(); g.ellipse(x, B + 30, 12, 6, 0, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#7cb342'; for (let x = 6; x < w; x += 16) { g.beginPath(); g.moveTo(x, B); g.lineTo(x + 3, B - 10); g.lineTo(x + 6, B); g.fill(); }
+    },
+  };
+
+  // ---------- 35단계: 놀이동산 ----------
+  function coaster(g, x0, x1) {
+    const pts = []; for (let x = x0; x <= x1; x += 10) { const t = (x - x0) / (x1 - x0); pts.push([x, B - 120 - Math.sin(t * Math.PI * 3) * 90 - Math.sin(t * Math.PI) * 120]); }
+    g.strokeStyle = '#90a4ae'; g.lineWidth = 3;
+    for (let k = 0; k < pts.length; k += 3) { g.beginPath(); g.moveTo(pts[k][0], pts[k][1]); g.lineTo(pts[k][0], B); g.stroke(); }
+    g.strokeStyle = '#e53935'; g.lineWidth = 7; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    g.strokeStyle = '#ffcdd2'; g.lineWidth = 2; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + 6) : g.moveTo(x, y + 6))); g.stroke();
+    // 열차
+    const k0 = Math.floor(pts.length * 0.55);
+    for (let k = 0; k < 4; k++) { const [x, y] = pts[k0 + k * 2]; g.fillStyle = ['#ffeb3b', '#40c4ff', '#69f0ae', '#ff80ab'][k]; rr(g, x - 9, y - 16, 18, 12, 3); g.fill(); }
+  }
+  function carousel(g, cx) {
+    g.fillStyle = '#f8bbd0'; g.fillRect(cx - 80, B - 20, 160, 20);
+    g.fillStyle = '#fff59d'; for (let x = cx - 70; x <= cx + 70; x += 35) g.fillRect(x - 2, B - 110, 4, 90);
+    for (let k = 0; k < 4; k++) { const x = cx - 52 + k * 35; g.fillStyle = ['#fafafa', '#ffe0b2', '#e1bee7', '#b3e5fc'][k]; g.beginPath(); g.ellipse(x + 2, B - 60 + (k % 2) * 12, 14, 8, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#e91e63'; g.beginPath(); g.moveTo(cx - 92, B - 110); g.lineTo(cx, B - 160); g.lineTo(cx + 92, B - 110); g.fill();
+    g.fillStyle = '#fff'; for (let x = cx - 88; x < cx + 88; x += 16) { g.beginPath(); g.arc(x + 8, B - 110, 8, 0, Math.PI); g.fill(); }
+    g.fillStyle = '#ffd600'; g.beginPath(); g.arc(cx, B - 164, 6, 0, Math.PI * 2); g.fill();
+  }
+  function fairyCastle(g, cx) {
+    g.fillStyle = '#f3e5f5'; g.fillRect(cx - 80, B - 140, 160, 140);
+    for (const [dx, h] of [[-80, 200], [80, 200], [-30, 260], [30, 240]]) {
+      g.fillStyle = '#ede7f6'; g.fillRect(cx + dx - 16, B - h, 32, h);
+      g.fillStyle = '#7e57c2'; g.beginPath(); g.moveTo(cx + dx - 20, B - h); g.lineTo(cx + dx, B - h - 60); g.lineTo(cx + dx + 20, B - h); g.fill();
+      g.fillStyle = '#ff4081'; g.beginPath(); g.moveTo(cx + dx, B - h - 60); g.lineTo(cx + dx + 14, B - h - 54); g.lineTo(cx + dx, B - h - 48); g.fill();
+    }
+    g.fillStyle = '#5e35b1'; g.beginPath(); g.moveTo(cx - 18, B); g.lineTo(cx - 18, B - 40); g.arc(cx, B - 40, 18, Math.PI, 0); g.lineTo(cx + 18, B); g.fill();
+  }
+  function balloons(g, x, y) {
+    const cols = ['#ff5252', '#ffeb3b', '#40c4ff', '#69f0ae', '#e040fb'];
+    for (let k = 0; k < 5; k++) {
+      const bx = x + (k - 2) * 12, by = y - Math.abs(k - 2) * 6;
+      g.strokeStyle = 'rgba(80,80,80,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by + 12); g.lineTo(x, y + 60); g.stroke();
+      g.fillStyle = cols[k]; g.beginPath(); g.ellipse(bx, by, 9, 12, 0, 0, Math.PI * 2); g.fill();
+    }
+  }
+  const themepark = {
+    name: '놀이동산', desc: '롤러코스터 · 대관람차 · 회전목마 · 동화 성 · 풍선',
+    sky: ['#7ec8f5', '#ffe9f3'], sun: { x: 820, y: 100, r: 38, c: '#fff1b0', face: true },
+    far: (g, w) => {
+      hills(g, w, 430, '#a8d5a2', [[2, 20, 0.2], [5, 10, 1.1]]);
+    },
+    mid: (g, w) => {
+      coaster(g, 40, 640);
+      g.save(); bigWheel(g, 900); g.restore(); g.shadowBlur = 0;
+      carousel(g, 1200);
+      fairyCastle(g, 1560);
+      balloons(g, 720, B - 160); balloons(g, 1820, B - 180);
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#f1e0c5'; g.fillRect(0, B - 4, w, H - B + 4);
+      g.fillStyle = '#e8cfa8'; for (let x = 0; x < w; x += 40) g.fillRect(x, B + 18, 30, 3);
+      for (const [x, c] of [[120, '#ff7043'], [520, '#42a5f5'], [820, '#ab47bc']]) {
+        g.fillStyle = '#fafafa'; g.fillRect(x - 24, B - 40, 48, 40);
+        g.fillStyle = c; g.beginPath(); g.moveTo(x - 30, B - 40); g.lineTo(x, B - 62); g.lineTo(x + 30, B - 40); g.fill();
+        for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? c : '#fff'; g.fillRect(x - 24 + k * 12, B - 40, 12, 8); }
+      }
+    },
+  };
+
+  // ---------- 36단계: 세계 여행 (도시 ↔ 바다를 오가요) ----------
+  const ocean = {
+    name: '바다', desc: '넓은 바다',
+    sky: ['#5fb4ee', '#e6f6ff'], sun: { x: 820, y: 110, r: 40, c: '#fff3b8' },
+    far: (g, w) => {
+      g.fillStyle = '#3a8fd0'; g.fillRect(0, 430, w, 110);
+      g.fillStyle = 'rgba(255,255,255,0.25)'; for (let x = 0; x < w; x += 60) g.fillRect(x, 440 + (x % 120 ? 10 : 0), 30, 2);
+    },
+    mid: (g, w) => {
+      g.fillStyle = '#2f80c4'; g.fillRect(0, 460, w, 80);
+      // 멀리 보이는 배
+      for (const x of [400, 1300]) { g.fillStyle = '#fafafa'; g.beginPath(); g.moveTo(x - 30, 456); g.lineTo(x + 30, 456); g.lineTo(x + 22, 466); g.lineTo(x - 22, 466); g.fill(); g.fillStyle = '#e53935'; g.fillRect(x - 4, 440, 8, 16); }
+    },
+    ground: (g, w) => {
+      g.fillStyle = '#1e6fb0'; g.fillRect(0, B - 10, w, H - B + 10);
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2;
+      for (let x = 0; x < w; x += 40) { g.beginPath(); g.moveTo(x, B + 8 + (x % 80 ? 12 : 0)); g.quadraticCurveTo(x + 10, B + (x % 80 ? 12 : 0), x + 20, B + 8 + (x % 80 ? 12 : 0)); g.stroke(); }
+    },
+  };
+  const worldtour = {
+    name: '세계 여행', desc: '서울 → 보스턴 → LA → 마드리드 → 도쿄 → 뉴욕 맨해튼 · 바다를 건너요!',
+    tour: true,
+    sky: ocean.sky, sun: ocean.sun, far: ocean.far, mid: ocean.mid, ground: ocean.ground,
+  };
+
   const STAGES = [seoul, boston, daejeon, newyork, playground, paris, london, chicago, la, space,
     sanfrancisco, washington, sejong, madrid, dinosaur, sydney, dubai, lasvegas, undersea, safari,
-    jeju, tokyo, hawaii, berlin, jungle];
+    jeju, tokyo, hawaii, berlin, jungle,
+    busan, venice, moscow, shanghai, manhattan, iceage, xmas, desert, forest, themepark, worldtour];
+  const ALL = [...STAGES, ocean];   // 단계 목록 밖의 장면(바다)은 뒤에 붙여요
+  const SCENE = { seoul: 0, boston: 1, la: 8, madrid: 13, tokyo: 21, manhattan: 29, ocean: ALL.length - 1 };
   const cache = [];
   const TWINKLE = (() => { const r = rng(5); return Array.from({ length: 60 }, () => ({ x: r() * W, y: r() * 440, r: 1 + r() * 1.8, sp: 1 + r() * 3, ph: r() * 6 })); })();
 
   function build(i) {
-    const s = STAGES[i];
+    const s = ALL[i];
     cache[i] = {
       clouds: s.noClouds ? null : cloudsLayer(100 + i),
       far: layer(PERIOD, s.far),
@@ -2084,9 +2635,10 @@ const BG = (() => {
 
   return {
     stages: STAGES.map((s) => ({ name: s.name, desc: s.desc })),
+    scene: SCENE,
     init(dpr) { DPR = dpr || 1; },
     draw(ctx, i, scroll, t) {
-      const s = STAGES[i], L = cache[i] || build(i);
+      const s = ALL[i], L = cache[i] || build(i);
       const grd = ctx.createLinearGradient(0, 0, 0, H);
       grd.addColorStop(0, s.sky[0]); grd.addColorStop(1, s.sky[1]);
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
